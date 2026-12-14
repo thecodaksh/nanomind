@@ -1,0 +1,26 @@
+# frontend
+node_modules/
+dist/
+*.local
+
+# rust
+src-tauri/target/
+mcp/target/
+src-tauri/gen/
+
+# engine binaries and models (downloaded, never committed)
+src-tauri/binaries/*.exe
+src-tauri/binaries/*.dll
+src-tauri/binaries/vulkan/
+models/
+*.gguf
+
+# build cache (llama.cpp source and its build tree)
+.cache/
+
+# secrets and local state
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal

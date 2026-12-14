@@ -1,0 +1,188 @@
+{
+  "schema": 3,
+  "note": "Verified 30 Nov 2026 against the Hugging Face API: repo, file name and sha256 come from the LFS object id, which is the SHA-256 of the exact file served. Sizes are the real byte counts in GiB (rounded). The downloader refuses any entry without a 64-character sha256. `caps` is the curated list of what each model is for; `recommended` marks the one pick per tier NanoMind suggests.",
+  "tiers": [
+    {
+      "id": 0,
+      "name": "Rescue",
+      "backend": "cpu",
+      "ctx": 2048,
+      "gpu_layers": 0,
+      "slots": 1,
+      "models": [
+        {
+          "id": "qwen3.5-0.8b",
+          "params": "0.8B",
+          "quant": "Q4_K_M",
+          "file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+          "size_gb": 0.5,
+          "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+          "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+          "caps": ["chat", "think"],
+          "recommended": true
+        },
+        {
+          "id": "qwen3.5-2b",
+          "params": "2B",
+          "quant": "Q4_K_M",
+          "file": "Qwen3.5-2B-Q4_K_M.gguf",
+          "size_gb": 1.19,
+          "repo": "unsloth/Qwen3.5-2B-GGUF",
+          "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+          "caps": ["chat", "think", "code"],
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Baseline",
+      "backend": "cpu",
+      "ctx": 4096,
+      "gpu_layers": 0,
+      "slots": 1,
+      "models": [
+        {
+          "id": "qwen3.5-4b",
+          "params": "4B",
+          "quant": "Q4_K_M",
+          "file": "Qwen3.5-4B-Q4_K_M.gguf",
+          "size_gb": 2.55,
+          "repo": "unsloth/Qwen3.5-4B-GGUF",
+          "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+          "caps": ["chat", "think", "code"],
+          "recommended": true
+        },
+        {
+          "id": "phi-4-mini",
+          "params": "3.8B",
+          "quant": "Q4_K_M",
+          "file": "Phi-4-mini-instruct-Q4_K_M.gguf",
+          "size_gb": 2.32,
+          "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+          "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
+          "caps": ["chat", "code", "tools"],
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Standard",
+      "backend": "vulkan",
+      "ctx": 8192,
+      "gpu_layers": 20,
+      "slots": 1,
+      "models": [
+        {
+          "id": "qwen3.5-9b",
+          "params": "9B",
+          "quant": "Q4_K_M",
+          "file": "Qwen3.5-9B-Q4_K_M.gguf",
+          "size_gb": 5.29,
+          "repo": "unsloth/Qwen3.5-9B-GGUF",
+          "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+          "caps": ["chat", "think", "code"],
+          "recommended": true
+        },
+        {
+          "id": "gemma-4-e4b",
+          "params": "4.5B eff",
+          "quant": "Q4_K_M",
+          "file": "gemma-4-E4B-it-Q4_K_M.gguf",
+          "size_gb": 4.64,
+          "repo": "unsloth/gemma-4-E4B-it-GGUF",
+          "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
+          "caps": ["chat"],
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Large",
+      "backend": "vulkan",
+      "ctx": 16384,
+      "gpu_layers": 99,
+      "slots": 2,
+      "models": [
+        {
+          "id": "qwen3.5-9b",
+          "params": "9B",
+          "quant": "Q4_K_M",
+          "file": "Qwen3.5-9B-Q4_K_M.gguf",
+          "size_gb": 5.29,
+          "repo": "unsloth/Qwen3.5-9B-GGUF",
+          "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+          "caps": ["chat", "think", "code"],
+          "recommended": false
+        },
+        {
+          "id": "ministral-3-8b",
+          "params": "8B",
+          "quant": "Q4_K_M",
+          "file": "Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+          "size_gb": 4.84,
+          "repo": "unsloth/Ministral-3-8B-Instruct-2512-GGUF",
+          "sha256": "5dbc3647eb563b9f8d3c70ec3d906cce84b86bb35c5e0b8a36e7df3937ab7174",
+          "caps": ["chat", "code", "tools"],
+          "recommended": false
+        },
+        {
+          "id": "ministral-3-14b",
+          "params": "14B",
+          "quant": "Q4_K_M",
+          "file": "Ministral-3-14B-Instruct-2512-Q4_K_M.gguf",
+          "size_gb": 7.67,
+          "repo": "unsloth/Ministral-3-14B-Instruct-2512-GGUF",
+          "sha256": "76ce697c065f2e40f1e8e958118b02cab38e2c10a6015f7d7908036a292dc8c8",
+          "caps": ["chat", "code", "tools"],
+          "recommended": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "High-end",
+      "backend": "cuda",
+      "ctx": 32768,
+      "gpu_layers": 99,
+      "slots": 4,
+      "models": [
+        {
+          "id": "qwen3.5-35b-a3b",
+          "params": "35B MoE / 3B active",
+          "quant": "Q4_K_M",
+          "file": "Qwen3.5-35B-A3B-Q4_K_M.gguf",
+          "size_gb": 20.5,
+          "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+          "sha256": "3b46d1066bc91cc2d613e3bc22ce691dd77e6f0d33c9060690d24ce6de494375",
+          "caps": ["chat", "think", "code"],
+          "recommended": true
+        },
+        {
+          "id": "gpt-oss-20b",
+          "params": "20B MoE",
+          "quant": "Q4_K_M",
+          "file": "gpt-oss-20b-Q4_K_M.gguf",
+          "size_gb": 10.83,
+          "repo": "unsloth/gpt-oss-20b-GGUF",
+          "sha256": "c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f",
+          "caps": ["chat", "think", "code"],
+          "recommended": false
+        },
+        {
+          "id": "gemma-4-26b-a4b",
+          "params": "26B MoE / 4B active",
+          "quant": "UD-Q4_K_M",
+          "file": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+          "size_gb": 15.78,
+          "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+          "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f",
+          "caps": ["chat", "code"],
+          "recommended": false
+        }
+      ]
+    }
+  ]
+}

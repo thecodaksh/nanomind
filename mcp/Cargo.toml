@@ -1,0 +1,31 @@
+[package]
+name = "nanomind-mcp"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90.0"
+description = "stdio MCP server for the NanoMind Local API"
+publish = false
+
+[[bin]]
+name = "nanomind-mcp"
+path = "src/main.rs"
+
+[dependencies]
+# Official MCP Rust SDK, pinned. chrono is off on purpose (RUSTSEC-2026-0543);
+# the features listed here are the minimal server + stdio set.
+rmcp = { version = "=3.13.0", default-features = false, features = [
+    "base64",
+    "macros",
+    "schemars",
+    "server",
+    "transport-io",
+] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+# Localhost HTTP only, so no TLS backend is needed.
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+
+[profile.release]
+strip = true

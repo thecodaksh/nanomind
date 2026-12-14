@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "nanomind": {
+      "type": "stdio",
+      "command": "C:\\Users\\web\\Documents\\Dev-Website\\NanoMind\\mcp\\target\\release\\nanomind-mcp.exe",
+      "args": [],
+      "env": {
+        "NANOMIND_PORT": "11435"
+      }
+    }
+  }
+}

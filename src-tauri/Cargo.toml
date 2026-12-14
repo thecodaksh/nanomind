@@ -1,0 +1,49 @@
+[package]
+name = "nanomind"
+version = "0.1.0"
+description = "Hardware-aware local AI for old and high-end laptops"
+authors = ["Codaksh Dev"]
+edition = "2024"
+rust-version = "1.90.0"
+
+[lib]
+name = "nanomind_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+# Native file picker for the chat's paperclip button. No capability entry is
+# needed: the dialog is opened from Rust, not through the webview.
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+futures-util = "0.3"
+
+# Storage (ADR-009): bundled SQLite plus application-layer ChaCha20-Poly1305,
+# so no OpenSSL or Perl is needed to build the app.
+rusqlite = { version = "0.43", features = ["bundled"] }
+chacha20poly1305 = "0.10"
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+argon2 = "0.5"
+hkdf = "0.12"
+sha2 = "0.10"
+getrandom = "0.3"
+
+# Governor sampling (ADR-012): two Win32 calls every 30 s, instead of spawning
+# PowerShell that often. Already in the tree via Tauri's own dependencies.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }

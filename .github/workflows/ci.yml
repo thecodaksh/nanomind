@@ -1,0 +1,134 @@
+name: CI
+
+# Windows-only by design (ADR-002). The hardware probe, the job object, the
+# governor and the keyring are Win32 APIs, so a Linux runner would test a
+# different program than the one that ships.
+#
+# The engine binary is never committed (.gitignore: src-tauri/binaries/*.exe).
+# This job stages it from the pinned llama.cpp release, verifies it is a single
+# static executable, then runs the same checks as AGENTS.md and builds the NSIS
+# installer.
+#
+# Required repository variable: LLAMA_TAG = the pinned llama.cpp release tag
+# (the one whose llama-<tag>-bin-win-cpu-x64.zip you have verified).
+# Still missing: code signing (SmartScreen will warn) and an updater.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  LLAMA_TAG: ${{ vars.LLAMA_TAG }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust (pinned by rust-toolchain.toml)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Frontend dependencies
+        shell: bash
+        run: bun install --frozen-lockfile
+
+      - name: Cache engine archive
+        uses: actions/cache@v4
+        with:
+          path: src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe
+          key: ${{ runner.os }}-llama-${{ env.LLAMA_TAG }}
+
+      - name: Stage the pinned engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe"
+          if [ -f "$dest" ]; then
+            echo "engine already staged (cache hit)"
+            exit 0
+          fi
+          if [ -z "${LLAMA_TAG:-}" ]; then
+            echo "::error::Set the repository variable LLAMA_TAG to the pinned llama.cpp release tag."
+            exit 1
+          fi
+          mkdir -p .cache/engine src-tauri/binaries
+          found=""
+          for asset in "llama-${LLAMA_TAG}-bin-win-cpu-x64.zip" "llama-${LLAMA_TAG#v}-bin-win-cpu-x64.zip"; do
+            url="https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_TAG}/${asset}"
+            echo "trying $url"
+            if curl -fL --retry 5 --retry-delay 5 -o .cache/engine/engine.zip "$url"; then
+              found="$asset"
+              break
+            fi
+          done
+          if [ -z "$found" ]; then
+            echo "::error::Could not download the pinned engine for LLAMA_TAG=$LLAMA_TAG"
+            exit 1
+          fi
+          unzip -o .cache/engine/engine.zip -d .cache/engine >/dev/null
+          exe="$(find .cache/engine -name 'llama-server.exe' -type f | head -1)"
+          if [ -z "$exe" ]; then
+            echo "::error::llama-server.exe is not in $found"
+            exit 1
+          fi
+          if find .cache/engine -name '*.dll' -type f | head -1 | grep -q .; then
+            echo "::warning::$found ships DLLs. The app expects a single static binary; install will fail to load it."
+          fi
+          cp "$exe" "$dest"
+          echo "staged $dest"
+
+      - name: Rust checks
+        shell: bash
+        working-directory: src-tauri
+        run: |
+          set -euo pipefail
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
+      - name: Frontend checks and installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun run typecheck
+          bunx biome check .
+          bun run build
+
+      - name: Checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd src-tauri/target/release/bundle/nsis
+          sha256sum NanoMind_*_x64-setup.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: nanomind-windows-x64
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/SHA256SUMS.txt
