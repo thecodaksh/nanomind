@@ -4,7 +4,9 @@ This is the guide for someone **using** NanoMind, not building it. For the
 architecture, read [`DECISIONS.md`](./DECISIONS.md); for the security limits,
 read [`SECURITY.md`](./SECURITY.md).
 
-Built by [Codaksh Dev](https://codaksh.com/).
+Built by [Codaksh Dev](https://codaksh.com/). You may install and run the
+application. The source code is not licensed for reuse. See the `LICENSE`
+file in the repository.
 
 > **Version 0.1.0, closed beta.** Windows 10/11 x64 only. The app is not code-signed, there is
 > no auto-updater, and no installer has been published yet — see

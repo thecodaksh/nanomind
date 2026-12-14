@@ -1,0 +1,24 @@
+NanoMind Application License
+
+Copyright © 2026 Codaksh Dev
+https://codaksh.com/
+
+This license covers the NanoMind application and the source code in this
+repository, except the third-party pieces named at the end.
+
+You may install and run the official NanoMind application on computers you
+own or manage.
+
+You may not copy, modify, publish, sublicense, sell, or distribute the source
+code, or use it to build another product. NanoMind is used by running the
+application.
+
+NanoMind 0.1.0 is a closed beta. It is provided as is, without warranty of
+any kind. Codaksh Dev is not liable for any claim or damage arising from its
+use.
+
+Third-party pieces keep their own licenses:
+
+- `.claude/skills/unslop/` is CC-BY-4.0, © Damir Sokolovsky (@heydamir).
+- `.claude/skills/karpathy-guidelines/` is MIT, derived from Andrej Karpathy's
+  notes by multica-ai.

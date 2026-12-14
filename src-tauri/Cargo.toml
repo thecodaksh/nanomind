@@ -3,6 +3,7 @@ name = "nanomind"
 version = "0.1.0"
 description = "Hardware-aware local AI for old and high-end laptops"
 authors = ["Codaksh Dev"]
+license = "LicenseRef-NanoMind"
 edition = "2024"
 rust-version = "1.90.0"
 

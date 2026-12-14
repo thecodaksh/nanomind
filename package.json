@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Hardware-aware local AI for old and high-end laptops",
   "author": "Codaksh Dev (https://codaksh.com/)",
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "tauri dev",
     "dev:ui": "vite",
