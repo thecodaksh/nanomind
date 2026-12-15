@@ -18,6 +18,9 @@ models/
 # build cache (llama.cpp source and its build tree)
 .cache/
 
+# editor and agent skills, not part of the app
+.claude/
+
 # secrets and local state
 .env
 .env.*

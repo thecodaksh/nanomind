@@ -163,5 +163,3 @@ Without AVX2 the app stays on the smallest tier on purpose.
 ## License
 
 [MIT](LICENSE). Copyright 2026 Codaksh Dev.
-
-Two folders keep their own licenses: `.claude/skills/unslop/` is CC-BY-4.0, © Damir Sokolovsky, and `.claude/skills/karpathy-guidelines/` is MIT.
