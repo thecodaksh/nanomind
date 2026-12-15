@@ -6,6 +6,8 @@ Built by [Codaksh Dev](https://codaksh.com/). Version 0.1.0, closed beta. Window
 
 **[Download NanoMind for Windows](https://github.com/thecodaksh/nanomind/releases/download/v0.1.0-beta/NanoMind_0.1.0_x64-setup.exe)** (`NanoMind_0.1.0_x64-setup.exe`, 10.17 MB). The installer is not code-signed, so SmartScreen may warn. Models are not inside it. [Release notes and SHA-256](https://github.com/thecodaksh/nanomind/releases/tag/v0.1.0-beta).
 
+Mac — coming soon.
+
 ## What it is
 
 NanoMind is a desktop app. A small Rust shell starts one `llama-server` process and keeps it. The window shows the model, the tier, free memory, CPU temperature, and the last measured decode speed.
@@ -150,7 +152,7 @@ On the 0.8B file NanoMind read and wrote faster. On the 4B file the two replies 
 
 | | Minimum | Comfortable |
 |---|---|---|
-| OS | Windows 10/11, 64-bit | Windows 11 |
+| OS | Windows 10/11, 64-bit. Mac is coming soon. | Windows 11 |
 | Memory | 6 GB, a 0.8B–2B model | 16 GB, a 9B model |
 | CPU | x64 | AVX2 |
 | Disk | about 1 GB for a small model | 6–25 GB for a larger one |
