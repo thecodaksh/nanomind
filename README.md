@@ -59,6 +59,8 @@ What that card can hold, when a GPU build is the one running:
 
 On this laptop's Intel graphics, 14 December 2026, the same CPU sidecar was faster than Vulkan at the T2 flag (`-ngl 20`): 0.8B decode 32.9 tok/s against 26.2, and 4B decode 5.9 against 2.7. Putting the whole 4B on the GPU reached 7.5 tok/s. That is a small gain on one file, and the installer still starts the CPU engine. The Vulkan pack is not a silent download.
 
+![Decode on CPU and on this laptop's Intel graphics. Partial offload is the short bar.](docs/images/gpu.png)
+
 ## Big models
 
 A mixture-of-experts file stores a large model and uses a small slice of it for each token. Qwen3.5-35B-A3B is about 35B parameters stored and about 3B active. The router inside the model picks a few experts for every token, then a different few for the next one. It does not park a "coding worker" on the GPU for the afternoon.
@@ -71,6 +73,8 @@ llama.cpp and Windows already place those weights. NanoMind does not add a secon
 | Experts just chosen | This token | RAM |
 | Experts this reply has not touched | Not this token | The NVMe file, through the mapping the OS already has |
 | The conversation (KV cache) | Every new token | RAM. This grows with context and is a common reason a laptop gets hot. |
+
+![Attention on the GPU or in RAM, the experts just chosen in RAM, and cold experts in the NVMe file.](docs/images/place.png)
 
 Cold pages fall back to the SSD when Windows needs the memory. Nothing writes the weights back. If the resident share of the file drops to about 80%, generation is roughly 10× slower. At about 60% it sits near 0.8 tok/s. Re-reading the whole file from disk for every token, the AirLLM approach, was 13–30 seconds per token on hardware like this. That is not a chat, so it is not in the app.
 
@@ -85,6 +89,8 @@ On this 16 GB laptop the 35B-A3B file was loaded with Vulkan, memory-mapped, exp
 | Resident RAM | 5.2 GB, then 4.3 GB | 3.7 GB |
 
 That 4B column used 8 threads. The Ollama table further down used 16, and its 4B decode was 10.1 tok/s. 2.68 tok/s is above the disk floor and below every tier floor (T2's floor is 5). Asking for the whole model on the GPU died in under a second: it could not allocate a 1 GB buffer. The file stays on T4. An average laptop is not offered it.
+
+![35B-A3B decode at 2.68 tok/s beside the 4B model at 8.60 tok/s, on this 16 GB laptop.](docs/images/moe.png)
 
 ## How to use
 
@@ -133,6 +139,10 @@ One machine, 14 December 2026: Intel Core Ultra 7 155H, 16 physical cores, 22 th
 | Cold start to the first token | 1.29 s from process spawn | 1.77 s, daemon already running |
 
 On the 0.8B file NanoMind read and wrote faster. On the 4B file the two replies were within half a second. The follow-up was a tie. Both stayed on the CPU (`ollama ps` reported 100% CPU). Full tables and the method are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+![Decode, NanoMind against Ollama, on the 0.8B and 4B files.](docs/images/decode.png)
+
+![Prefill, same run. NanoMind leads on the 0.8B file. On the 4B file Ollama's prefill is higher.](docs/images/prefill.png)
 
 ## Requirements
 
