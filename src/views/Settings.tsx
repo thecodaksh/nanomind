@@ -4,6 +4,7 @@ import BuiltBy from "../components/BuiltBy";
 import CloudSettings from "../components/CloudSettings";
 import CopyButton from "../components/CopyButton";
 import Switch from "../components/Switch";
+import { checkUpdate, openRelease, type UpdateNotice } from "../lib/api";
 import type {
   ApiKey,
   CloudPrice,
@@ -166,7 +167,18 @@ export default function Settings({
   const [creatingKey, setCreatingKey] = useState(false);
   const [keyError, setKeyError] = useState<string | null>(null);
   const [active, setActive] = useState<string>("engine");
+  const [update, setUpdate] = useState<UpdateNotice | null>(null);
   const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancel = false;
+    void checkUpdate().then((notice) => {
+      if (!cancel) setUpdate(notice);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, []);
 
   // The index follows the scroll position: the last section whose top has
   // passed the reading line wins, and the end of the page always selects the
@@ -269,6 +281,26 @@ export default function Settings({
         <p className="mt-1 text-note text-ink-soft">
           {hardware ? `T${hardware.tier} · ${hardware.summary}` : "Reading hardware…"}
         </p>
+
+        {update && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-note">NanoMind {update.version} is available.</p>
+              {update.notes && (
+                <p className="mt-1 text-meta leading-relaxed text-ink-muted">
+                  {update.notes}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => void openRelease(update.url)}
+              className="h-8 shrink-0 rounded-control border border-line bg-paper px-3 text-note transition-colors hover:border-ink-muted/50"
+            >
+              Download
+            </button>
+          </div>
+        )}
 
         <div className="mt-8 flex flex-col gap-8">
           <Section id="engine" title="Engine">
@@ -595,9 +627,11 @@ export default function Settings({
 
           <Section id="privacy" title="Privacy">
             <p className="px-4 py-3 text-note leading-relaxed text-ink-soft">
-              No telemetry, no account, no background requests. Local replies never leave
-              the machine. A cloud reply happens only when Cloud is ticked in the chat
-              footer; the tick stays on until you clear it, and the footer shows the
+              No telemetry and no account. Nothing is polled on a timer. Opening Settings
+              reads the public GitHub release list once and sends nothing about this
+              machine. The app does not download or install an update. Local replies never
+              leave the machine. A cloud reply happens only when Cloud is ticked in the
+              chat footer; the tick stays on until you clear it, and the footer shows the
               provider, what it will see and, where the provider publishes prices, the
               worst-case cost before you send.
             </p>

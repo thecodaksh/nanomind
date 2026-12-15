@@ -232,6 +232,24 @@ export async function dismissGovernor(): Promise<void> {
   await invoke("dismiss_governor");
 }
 
+/** A newer GitHub release, or `null` when this build is current or the list could not be read. */
+export type UpdateNotice = {
+  version: string;
+  url: string;
+  notes: string;
+};
+
+export async function checkUpdate(): Promise<UpdateNotice | null> {
+  if (!isDesktop) return null;
+  return invoke<UpdateNotice | null>("check_update");
+}
+
+/** Opens a NanoMind release page. The desktop app refuses any other address. */
+export async function openRelease(url: string): Promise<void> {
+  if (!isDesktop) return;
+  await invoke("open_release", { url });
+}
+
 // --- cloud (OpenRouter, opt-in per request) -------------------------------
 
 const DEMO_PRESETS: CloudPreset[] = [

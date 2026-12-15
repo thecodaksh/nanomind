@@ -1,24 +1,21 @@
-NanoMind Application License
+MIT License
 
-Copyright © 2026 Codaksh Dev
-https://codaksh.com/
+Copyright (c) 2026 Codaksh Dev
 
-This license covers the NanoMind application and the source code in this
-repository, except the third-party pieces named at the end.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-You may install and run the official NanoMind application on computers you
-own or manage.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-You may not copy, modify, publish, sublicense, sell, or distribute the source
-code, or use it to build another product. NanoMind is used by running the
-application.
-
-NanoMind 0.1.0 is a closed beta. It is provided as is, without warranty of
-any kind. Codaksh Dev is not liable for any claim or damage arising from its
-use.
-
-Third-party pieces keep their own licenses:
-
-- `.claude/skills/unslop/` is CC-BY-4.0, © Damir Sokolovsky (@heydamir).
-- `.claude/skills/karpathy-guidelines/` is MIT, derived from Andrej Karpathy's
-  notes by multica-ai.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -30,9 +30,9 @@ phase documents in this folder; where they disagree, the ADRs win.
 | Local API for other apps | Opt-in: engine on `127.0.0.1:11435/v1`, off by default, optional named keys (ADR-015) |
 | Cloud | Working but unverified end to end: no provider key has been supplied here |
 | GPU offload | **Not working:** the shipped sidecar is a CPU-only build |
-| NSIS installer | **Built**: `src-tauri/target/release/bundle/nsis/NanoMind_0.1.0_x64-setup.exe` (9.96 MiB). Unsigned locally; `release.yml` signs when the certificate secrets exist. No updater |
+| NSIS installer | **Built**: `src-tauri/target/release/bundle/nsis/NanoMind_0.1.0_x64-setup.exe` (9.96 MiB). Unsigned locally; `release.yml` signs when the certificate secrets exist. Settings can point at a newer release; it does not install it |
 | File tools | Working: `list_files`, `read_file` and `search_files` inside folders you add; `write_file` (previous contents kept in `trash/`) and `make_folder` each need an **Allow** click (ADR-016) |
-| Acceleration packs, updater | **Not implemented** |
+| Acceleration packs | **Not implemented** |
 
 The interface is expected to say which of these is true on the current machine.
 If the sidecar has no GPU device, the header reports `cpu` even on a T2 machine

@@ -2,7 +2,8 @@
 > and Linux targets and the PyInstaller bundle here do not apply. Packaging is a
 > Tauri NSIS build with the `llama-server` sidecar; that bundle now builds (see
 > `docs/README.md`). Code signing is wired into `.github/workflows/release.yml`
-> and activates when the certificate secrets exist; there is still no auto-updater.
+> and activates when the certificate secrets exist; Settings can show a newer
+> release, and there is still no self-installing updater.
 > See `DECISIONS.md` and `AGENTS.md`.
 
 # docs/05-PHASE-5-DEPLOYMENT.md
@@ -97,12 +98,17 @@ when NanoMind was running, because the uninstaller step closes it. A future
 updater must not rely on `/S` for an in-place upgrade until the upstream guard
 also checks `${Silent}`.
 
-## Auto-update (not built)
+## Update notice
 
-An updater needs three things this project does not have yet: a signed release
-feed, a stable download base URL, and a Tauri updater keypair whose **private**
-key is a CI secret (the public half is committed in `tauri.conf.json`). Until
-all three exist, NanoMind does not check for updates at all — no silent
-background downloads, no phone-home. When they do, `tauri-plugin-updater` with
-`bundle.createUpdaterArtifacts` plus a `latest.json` per release is the intended
-shape, and the endpoint must be the repository's own release feed.
+Settings reads `https://api.github.com/repos/thecodaksh/nanomind/releases` once
+each time it opens. A published release with a higher `major.minor.patch` than
+this build shows one line and a Download button. The button opens that release's
+page. The app does not download or run the installer, and the request sends
+nothing about the machine. A prerelease suffix does not count, so `v0.1.0-beta`
+is not a newer build than `0.1.0`.
+
+A signed self-install is still not built. It needs a signed release feed, a
+stable download base URL, and a Tauri updater keypair whose **private** key is
+a CI secret (the public half would be committed in `tauri.conf.json`). Until
+those exist, do not add `tauri-plugin-updater`. An in-place silent install must
+not use `/S`: that flag hangs on this NSIS script.

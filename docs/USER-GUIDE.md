@@ -4,12 +4,12 @@ This is the guide for someone **using** NanoMind, not building it. For the
 architecture, read [`DECISIONS.md`](./DECISIONS.md); for the security limits,
 read [`SECURITY.md`](./SECURITY.md).
 
-Built by [Codaksh Dev](https://codaksh.com/). You may install and run the
-application. The source code is not licensed for reuse. See the `LICENSE`
-file in the repository.
+Built by [Codaksh Dev](https://codaksh.com/). The application and this
+repository are [MIT](../LICENSE).
 
-> **Version 0.1.0, closed beta.** Windows 10/11 x64 only. The app is not code-signed, there is
-> no auto-updater, and no installer has been published yet — see
+> **Version 0.1.0, closed beta.** Windows 10/11 x64 only. The app is not code-signed.
+> Settings can show a newer GitHub release and open its page; it does not download
+> or install the update. No installer has been published yet — see
 > [Installing](#installing) for what that means today.
 
 ## 1. What you need
@@ -304,7 +304,7 @@ only.
 ## Known gaps
 
 - No acceleration packs (ADR-005): GPU/CUDA/Vulkan builds are not shipped yet.
-- No auto-updater: each new version requires a manual rebuild or a new portable build.
+- Settings shows a newer release and opens its page. The app does not download or install it, so each new build is still a manual install.
 - No code signing: the binary is unsigned; future releases will be signed.
 - No CLI binary: `scripts/nanomind.sh` / `scripts/nanomind.cmd` call the Local
   API, but there is no standalone `nanomind` executable.

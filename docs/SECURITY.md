@@ -13,8 +13,10 @@ they are listed as such rather than implied.
 
 1. **Local first.** Inference runs in a local `llama-server` child process. No
    account, no server, no sync.
-2. **No telemetry, ever.** There is no crash reporter, analytics SDK, update
-   ping or startup request. The outbound surface is:
+2. **No telemetry, ever.** There is no crash reporter, analytics SDK, or startup
+   request. Opening Settings reads the public GitHub release list once. That
+   request sends no name, hardware, or chat, and the app does not download or
+   run an installer. The other outbound surface is:
    `huggingface.co` (GGUF search, file lists and the downloads the user asks
    for), the cloud provider the user selected (OpenRouter by default, or another
    preset or custom https endpoint, and only while cloud is armed), and
@@ -92,9 +94,10 @@ These are real limits. Do not describe the app as providing them.
 - **The installer and binary are unsigned by default.** No certificate ships
   with the project; `.github/workflows/release.yml` signs `nanomind.exe` and the
   setup executable only when `WINDOWS_CERT_PFX` and `WINDOWS_CERT_PASSWORD`
-  exist, and the job summary records whether a build was signed. There is no
-  Tauri updater, so nothing can download or run an update: that removes the
-  update-channel attack surface and also means updating is a manual reinstall.
+  exist, and the job summary records whether a build was signed. Settings can
+  read the public GitHub release list and open that release's page. There is no
+  Tauri updater, so nothing can download or run an update. Installing a newer
+  build is still a manual reinstall.
 - **File tools trust the model's choice of path, not its text.** The sandbox stops
   escapes, but a model that reads `notes.txt` sends that file's contents into the
   context window; anything in the allowlisted folders should be treated as

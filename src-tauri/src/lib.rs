@@ -15,6 +15,7 @@ mod models;
 mod ollama;
 mod tools;
 mod tray;
+mod update;
 
 use serde::Serialize;
 use std::sync::Mutex;
@@ -643,19 +644,41 @@ fn complete_onboarding(state: State<'_, AppState>) -> Result<(), String> {
 /// pointed at an arbitrary URL.
 #[tauri::command]
 fn open_homepage() -> Result<(), String> {
+    open_in_browser("https://codaksh.com/")
+}
+
+/// Opens one NanoMind release page. The address has to be that project's
+/// releases path; the app does not download or run the installer.
+#[tauri::command]
+fn open_release(url: String) -> Result<(), String> {
+    if !update::release_url_ok(&url) {
+        return Err("that address is not a NanoMind release".to_string());
+    }
+    open_in_browser(&url)
+}
+
+/// One look at the public GitHub release list. `null` means this build is
+/// current, or the list could not be read. Nothing about the machine is sent.
+#[tauri::command]
+async fn check_update() -> Option<update::Notice> {
+    update::available().await
+}
+
+fn open_in_browser(url: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         std::process::Command::new("cmd")
-            .args(["/C", "start", "", "https://codaksh.com/"])
+            .args(["/C", "start", "", url])
             .creation_flags(0x0800_0000)
             .spawn()
             .map(|_| ())
-            .map_err(|error| format!("cannot open https://codaksh.com/: {error}"))
+            .map_err(|error| format!("cannot open {url}: {error}"))
     }
     #[cfg(not(windows))]
     {
-        Err("opening https://codaksh.com/ is implemented on Windows".to_string())
+        let _ = url;
+        Err("opening a browser page is implemented on Windows".to_string())
     }
 }
 
@@ -986,7 +1009,9 @@ pub fn run() {
             set_autostart,
             onboarding_done,
             complete_onboarding,
-            open_homepage
+            open_homepage,
+            open_release,
+            check_update
         ])
         .run(tauri::generate_context!())
         .expect("failed to start NanoMind");

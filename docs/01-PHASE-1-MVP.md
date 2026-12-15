@@ -109,7 +109,7 @@ Updated 3 Dec 2026 — the gaps this section used to list are closed:
 - Hugging Face browsing and hand-added GGUFs are part of Slice 2 (ADR-014):
   search, per-file download verified against the LFS SHA-256, add-by-path and a
   Downloads scan, all listed and selectable beside the catalog.
-Still open: no acceleration packs (ADR-005), no updater, GPU offload unbuilt (no
+Still open: no acceleration packs (ADR-005), no self-installing updater, GPU offload unbuilt (no
   Vulkan SDK on this machine), and no execute tools (ADR-016's file tools are in:
   read verbs plus one approval-gated `write_file`). Code signing is wired in
   `.github/workflows/release.yml` and activates when the certificate secrets

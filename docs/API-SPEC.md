@@ -160,6 +160,8 @@ no rename, delete or execute path.
 | `onboarding_done` | — | `boolean` | `false` when the settings table has no `onboarded` row, which is what makes a fresh database open the first-run screen. A store that cannot answer rejects; the UI then skips setup rather than blocking. |
 | `complete_onboarding` | — | `null` | Writes `onboarded = 1`, so the first-run screen is not shown again for this database. |
 | `open_homepage` | — | `null` | Opens `https://codaksh.com/` in the browser. The address is fixed. |
+| `check_update` | — | `UpdateNotice \| null` | One read of `https://api.github.com/repos/thecodaksh/nanomind/releases`. `null` when no published release has a higher `major.minor.patch` than this build, or the list could not be read. Sends no machine data. Does not download an installer. |
+| `open_release` | `{ url: string }` | `null` | Opens that URL only when it is `https://github.com/thecodaksh/nanomind/releases/` plus a release path. |
 
 ## Channel payloads
 
