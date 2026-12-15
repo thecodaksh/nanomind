@@ -2,7 +2,9 @@
 
 Hardware-aware local AI for Windows laptops. It looks at the machine, picks a model that fits, and streams the reply from one local engine. Chat history stays on the PC. Cloud is off until you turn it on, and then it uses your own key.
 
-Built by [Codaksh Dev](https://codaksh.com/). Version 0.1.0, closed beta. Windows 10/11, 64-bit. The installer is not code-signed, and a signed build has not been published yet.
+Built by [Codaksh Dev](https://codaksh.com/). Version 0.1.0, closed beta. Windows 10/11, 64-bit.
+
+**[Download NanoMind for Windows](https://github.com/thecodaksh/nanomind/releases/download/v0.1.0-beta/NanoMind_0.1.0_x64-setup.exe)** (`NanoMind_0.1.0_x64-setup.exe`, 10.17 MB). The installer is not code-signed, so SmartScreen may warn. Models are not inside it. [Release notes and SHA-256](https://github.com/thecodaksh/nanomind/releases/tag/v0.1.0-beta).
 
 ## What it is
 
@@ -99,7 +101,7 @@ That 4B column used 8 threads. The Ollama table further down used 16, and its 4B
 3. Send a message. Tokens stream into the thread. The header shows decode speed from that reply, not from a guess.
 4. Optional. Settings can keep the engine in the tray, start with Windows, or open the local API for other programs. Cloud stays off until you tick it and save your own key.
 
-When a GitHub Release exists, the Windows installer is `NanoMind_0.1.0_x64-setup.exe` on that release. None has been published yet. Until then, build it:
+Install from the [Windows download](https://github.com/thecodaksh/nanomind/releases/download/v0.1.0-beta/NanoMind_0.1.0_x64-setup.exe) above. To build it yourself:
 
 ```bash
 bun install
