@@ -13,7 +13,7 @@ It is not a hosted chatbot. Nothing is sent anywhere unless you download a model
 ## Why use it
 
 - The model is chosen from the RAM and CPU you actually have. A 6 GB laptop is not offered a model that will not fit.
-- One engine stays loaded, so the next message does not pay for a fresh start.
+- One engine stays loaded through a conversation, so the next message does not pay for a fresh start. Five minutes after the last reply it unloads. Heat can unload it sooner.
 - Above 75 °C the next start uses fewer threads. Above 80 °C it drops a tier. Above 85 °C it stops. Those limits are in the app, not a setting you have to find.
 - History is encrypted on disk. The key is in Windows Credential Manager.
 - Other programs on this PC can call the same model through a local API, off by default.
@@ -33,7 +33,58 @@ It is not a hosted chatbot. Nothing is sent anywhere unless you download a model
 | Cloud | Your key, any OpenAI-compatible provider. The footer shows what will be sent before you send it. |
 | Updates | Settings reads the public GitHub release list once. A newer version shows a line and opens the release page. The app does not install it. |
 
-The build that ships is CPU-only. A GPU in the machine does not, by itself, move the model onto the GPU.
+## Tiers
+
+The tier is a memory band. RAM, cores, and AVX2 pick it. A graphics card does not. You can still open a GGUF you already have. A catalog model from a higher tier is refused, with both tiers named, so a default saved on a bigger PC is not loaded after the machine drops a band.
+
+| Tier | RAM | What it is for | Context |
+|---|---|---|---|
+| T0 Rescue | under 6 GB, or no AVX2, or 2 cores | 0.8B or 2B | 2,048 |
+| T1 Baseline | 6–11 GB | 4B | 4,096 |
+| T2 Standard | 12–23 GB | 9B, or a 4B if that is what is installed | 8,192 |
+| T3 Large | 24–47 GB | 9B to 14B | 16,384 |
+| T4 High-end | 48 GB and up | 20B-class and MoE files such as Qwen3.5-35B-A3B | 32,768 |
+
+T2 and above plan a GPU offload. The window shows that plan and, separately, the backend that is actually serving. On this build those two differ: the plan can say Vulkan while the engine says CPU.
+
+## If the PC has a GPU
+
+The installer ships a CPU build of `llama-server`, about 14 MB. It answers `--list-devices` with `(none)`, so the app does not pass `-ngl` and does not claim Vulkan or CUDA. The card's name still shows on This machine. Chat runs on the CPU. An RTX 3050 with 4 GB does not change that until a GPU build of the same engine is the one NanoMind starts.
+
+What that card can hold, when a GPU build is the one running:
+
+- A 4B Q4 file is about 2.5 GB. It can sit on a 4 GB card.
+- A 9B Q4 file is about 5.5 GB. It does not fit in 4 GB. Splitting layers between the card and the CPU was slower than the CPU on the laptop we measured, so partial offload is not the default.
+- A 35B mixture-of-experts file is about 20.5 GB. The 4 GB card can take the small always-on part. The experts need system RAM. A 16 GB PC cannot keep them there.
+
+On this laptop's Intel graphics, 14 December 2026, the same CPU sidecar was faster than Vulkan at the T2 flag (`-ngl 20`): 0.8B decode 32.9 tok/s against 26.2, and 4B decode 5.9 against 2.7. Putting the whole 4B on the GPU reached 7.5 tok/s. That is a small gain on one file, and the installer still starts the CPU engine. The Vulkan pack is not a silent download.
+
+## Big models
+
+A mixture-of-experts file stores a large model and uses a small slice of it for each token. Qwen3.5-35B-A3B is about 35B parameters stored and about 3B active. The router inside the model picks a few experts for every token, then a different few for the next one. It does not park a "coding worker" on the GPU for the afternoon.
+
+llama.cpp and Windows already place those weights. NanoMind does not add a second process that copies an expert to the GPU when a topic comes up and copies it back when the answer ends. That shift happens hundreds of times in one reply, and the next expert is not known until the middle of the token.
+
+| Part | How often | Where it sits |
+|---|---|---|
+| Attention, router, shared layers | Every token | GPU when the running engine can see one, otherwise RAM |
+| Experts just chosen | This token | RAM |
+| Experts this reply has not touched | Not this token | The NVMe file, through the mapping the OS already has |
+| The conversation (KV cache) | Every new token | RAM. This grows with context and is a common reason a laptop gets hot. |
+
+Cold pages fall back to the SSD when Windows needs the memory. Nothing writes the weights back. If the resident share of the file drops to about 80%, generation is roughly 10× slower. At about 60% it sits near 0.8 tok/s. Re-reading the whole file from disk for every token, the AirLLM approach, was 13–30 seconds per token on hardware like this. That is not a chat, so it is not in the app.
+
+Using fewer experts than the model was trained with would change the answers. That is a separate measurement. This version does not do it.
+
+On this 16 GB laptop the 35B-A3B file was loaded with Vulkan, memory-mapped, experts kept on the CPU:
+
+| | 35B-A3B | 4B on the CPU, same prompt |
+|---|---|---|
+| First token | 78.5 s | 5.33 s |
+| Decode | 2.68 tok/s | 8.60 tok/s |
+| Resident RAM | 5.2 GB, then 4.3 GB | 3.7 GB |
+
+That 4B column used 8 threads. The Ollama table further down used 16, and its 4B decode was 10.1 tok/s. 2.68 tok/s is above the disk floor and below every tier floor (T2's floor is 5). Asking for the whole model on the GPU died in under a second: it could not allocate a 1 GB buffer. The file stays on T4. An average laptop is not offered it.
 
 ## How to use
 
@@ -64,7 +115,8 @@ Ollama is the close neighbor: both run llama.cpp on a GGUF. OpenCode and OpenMau
 | Heat | Cuts threads at 75 °C, drops a tier at 80 °C, stops at 85 °C | Not part of the server |
 | Chat history | Encrypted on this PC | Not this app's job |
 | API | `127.0.0.1:11435`, off by default | `127.0.0.1:11434` |
-| Shipped engine | CPU build of llama.cpp | Depends on the Ollama install |
+| Shipped engine | CPU build of llama.cpp. A GPU is shown, and not used, until a GPU build is the one running. | Depends on the Ollama install |
+| A 20 GB MoE file on 16 GB | Refused. Measured at 2.68 tok/s when forced. | Not this comparison |
 | Same 0.8B file, this laptop | Faster prefill and decode. See below. | The other column |
 | Same 4B file, this laptop | A tie | A tie |
 
@@ -90,7 +142,7 @@ On the 0.8B file NanoMind read and wrote faster. On the 4B file the two replies 
 | Memory | 6 GB, a 0.8B–2B model | 16 GB, a 9B model |
 | CPU | x64 | AVX2 |
 | Disk | about 1 GB for a small model | 6–25 GB for a larger one |
-| GPU | Not required | Not used by the shipped engine |
+| GPU | Not required | Named on This machine. The shipped engine still runs on the CPU. |
 
 Without AVX2 the app stays on the smallest tier on purpose.
 
