@@ -218,8 +218,10 @@ export default function Help() {
               to attach it: one file, read once and sent with your next message. The
               paperclip shows this machine's cap: 32 KiB at most, and smaller when the
               loaded model has a small context window, so the file still fits in one
-              message. That is consent for that file only and does not add a folder. A
-              cloud reply sees the attached text, because it is part of the message.
+              message. That is consent for that file only and does not add a folder. The
+              chat shows the file name. Hover it for View or Delete. Delete takes the file
+              out of the saved chat. A cloud reply sees the attached text, because it is
+              part of the message until you delete it.
             </p>
           </div>
         </Section>

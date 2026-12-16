@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { scanLocalModels } from "../lib/api";
+import { fileFits } from "../lib/fit";
 import type { LocalCandidate, LocalModel } from "../lib/types";
 
 const GIB = 1_073_741_824;
@@ -17,6 +18,7 @@ export default function LocalFiles({
   defaultModel,
   running,
   engineModel,
+  ramGb,
   busy,
   onAdd,
   onRemove,
@@ -27,6 +29,7 @@ export default function LocalFiles({
   defaultModel: string | null;
   running: boolean;
   engineModel: string;
+  ramGb: number | null;
   busy: boolean;
   onAdd: (path: string) => Promise<void>;
   onRemove: (id: string) => void;
@@ -188,7 +191,9 @@ export default function LocalFiles({
                     )}
                   </span>
                   <span className="tnum mt-1 block font-mono text-meta text-ink-muted">
-                    {gb(entry.size_bytes)} GB · {entry.path}
+                    {gb(entry.size_bytes)} GB
+                    {fileFits(entry.size_bytes, ramGb) ? "" : " · larger than RAM"} ·{" "}
+                    {entry.path}
                   </span>
                   <span className="mt-0.5 block font-mono text-meta text-ink-muted">
                     sha256 {entry.sha256.slice(0, 16)}…

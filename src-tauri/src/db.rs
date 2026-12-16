@@ -534,6 +534,26 @@ impl Store {
         })
     }
 
+    /// Replace one message body and seal it again. Used when a file card is
+    /// removed from a turn that stays in the conversation.
+    pub fn replace(&self, id: i64, content: &str) -> Result<(), String> {
+        let conn = self.conn()?;
+        let (conversation_id, role): (i64, String) = conn
+            .query_row(
+                "SELECT conversation_id, role FROM messages WHERE id = ?1",
+                params![id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .map_err(|_| format!("message {id} is not stored"))?;
+        let sealed = self.seal(content.as_bytes(), &message_aad(conversation_id, &role))?;
+        conn.execute(
+            "UPDATE messages SET content = ?1 WHERE id = ?2",
+            params![sealed, id],
+        )
+        .map_err(db_err)?;
+        Ok(())
+    }
+
     /// Keep the oldest `keep` messages and delete the rest. Regenerating a
     /// reply or editing a prompt rewrites the tail of a conversation, so the
     /// stored history must match what the screen shows.
@@ -725,8 +745,18 @@ fn match_snippet(text: &str, needle: &str) -> Option<String> {
     Some(out.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
+/// A file-only message starts with `<<<file {"name":"..."}>>>`. The chat list
+/// should show the file name, not the marker.
+fn file_card_name(content: &str) -> Option<String> {
+    let rest = content.trim_start().strip_prefix("<<<file ")?;
+    let json = rest.split(">>>").next()?;
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    value.get("name")?.as_str().map(str::to_string)
+}
+
 fn excerpt(content: &str) -> String {
-    let line = content.lines().next().unwrap_or("").trim();
+    let line = file_card_name(content)
+        .unwrap_or_else(|| content.lines().next().unwrap_or("").trim().to_string());
     let mut title: String = line.chars().take(48).collect();
     if line.chars().count() > 48 {
         title.push('…');
@@ -873,6 +903,26 @@ mod tests {
 
         store.truncate(chat.id, 0).unwrap();
         assert!(store.messages(chat.id).unwrap().is_empty());
+    }
+
+    #[test]
+    fn replace_rewrites_one_message_and_leaves_the_rest() {
+        let store = store();
+        let chat = store.create("file").unwrap();
+        let saved = store
+            .append(
+                chat.id,
+                "user",
+                "check this\n\n<<<file {\"name\":\"a.json\",\"bytes\":12}>>>\n{}\n<<<end file>>>",
+            )
+            .unwrap();
+        store.append(chat.id, "assistant", "looks fine").unwrap();
+
+        store.replace(saved.id, "check this").unwrap();
+        let messages = store.messages(chat.id).unwrap();
+        assert_eq!(messages[0].content, "check this");
+        assert_eq!(messages[1].content, "looks fine");
+        assert!(store.replace(saved.id + 99, "nope").is_err());
     }
 
     #[test]

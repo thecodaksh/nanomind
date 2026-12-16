@@ -6,6 +6,7 @@ import CopyButton from "./components/CopyButton";
 import EngineMenu from "./components/EngineMenu";
 import ErrorNote from "./components/ErrorNote";
 import FirstRun from "./components/FirstRun";
+import { FileGlyph } from "./components/icons";
 import Lamp from "./components/Lamp";
 import Markdown from "./components/Markdown";
 import Rail, { type View } from "./components/Rail";
@@ -48,6 +49,7 @@ import {
   removeLocalModel,
   removeToolRoot,
   renameConversation,
+  replaceMessage,
   respondToolApproval,
   saveMarkdown,
   searchHistory,
@@ -69,6 +71,8 @@ import {
   truncateMessages,
 } from "./lib/api";
 import { CLOUD_MAX_TOKENS, cloudMessages, estimateUsd } from "./lib/cloud";
+import { packFile, splitFile } from "./lib/fileNote";
+import { fileFits, planFits } from "./lib/fit";
 import {
   bandBg,
   bandText,
@@ -130,10 +134,99 @@ const SUGGESTIONS = [
  * The message as it will be sent: a dropped file's text rides in front of it,
  * so the cloud cost preview and the request agree on what leaves the machine.
  */
+/** The governor's wire label is a verb (`ease`). The banner needs a noun. */
+function noticeLabel(kind: string): string {
+  switch (kind) {
+    case "ease":
+      return "Heat";
+    case "pause":
+      return "Stopped";
+    case "downgrade":
+      return "Tier";
+    default:
+      return kind;
+  }
+}
+
 function withAttachment(text: string, file: Attachment | null): string {
   if (!file) return text;
-  const kib = Math.max(1, Math.round(file.bytes / 1024));
-  return `${text.trimEnd()}\n\nAttached file ${file.name} (${kib} KiB):\n${file.text}`;
+  return packFile(text, file);
+}
+
+function FileTile({ name }: { name: string }) {
+  return (
+    <span className="flex w-40 min-w-0 flex-col gap-1.5 rounded-control border border-line bg-paper px-2 py-2">
+      <FileGlyph name={name} className="size-4 text-accent" />
+      <span className="truncate font-mono text-meta text-ink" title={name}>
+        {shortName(name)}
+      </span>
+    </span>
+  );
+}
+
+/** Keep the extension visible when the name is too long for the tile. */
+function shortName(name: string): string {
+  const max = 18;
+  if (name.length <= max) return name;
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot) : "";
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const keep = Math.max(4, max - ext.length - 1);
+  return `${stem.slice(0, keep)}…${ext}`;
+}
+
+function UserFile({
+  content,
+  open,
+  busy,
+  onView,
+  onDelete,
+}: {
+  content: string;
+  open: boolean;
+  busy: boolean;
+  onView: () => void;
+  onDelete: () => void;
+}) {
+  const shown = splitFile(content);
+  const kib = shown.file ? Math.max(1, Math.round(shown.file.bytes / 1024)) : 0;
+  return (
+    <>
+      {shown.note && <p className="whitespace-pre-wrap wrap-anywhere">{shown.note}</p>}
+      {shown.file && (
+        <div className={shown.note ? "mt-2" : ""}>
+          <div className="group flex items-center gap-2">
+            <FileTile name={shown.file.name} />
+            <span className="tnum shrink-0 font-mono text-meta text-ink-muted">
+              {kib} KiB
+            </span>
+            <span className="flex shrink-0 items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+              <button
+                type="button"
+                onClick={onView}
+                className="font-mono text-meta text-ink-muted transition-colors hover:text-ink"
+              >
+                {open ? "Close" : "View"}
+              </button>
+              <button
+                type="button"
+                onClick={onDelete}
+                disabled={busy}
+                className="font-mono text-meta text-ink-muted transition-colors hover:text-danger disabled:opacity-40"
+              >
+                Delete
+              </button>
+            </span>
+          </div>
+          {open && (
+            <pre className="mt-1.5 max-h-48 overflow-auto rounded-control border border-line bg-paper px-2.5 py-2 font-mono text-meta leading-relaxed whitespace-pre-wrap wrap-anywhere text-ink-soft">
+              {shown.file.text}
+            </pre>
+          )}
+        </div>
+      )}
+    </>
+  );
 }
 
 /** Sentinel in the footer model picker: send the next message to the cloud. */
@@ -173,6 +266,7 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
   const [hardware, setHardware] = useState<Hardware | null>(null);
   const [engine, setEngine] = useState<EngineStatus | null>(null);
   const [telemetry, setTelemetry] = useState<Telemetry | null>(null);
@@ -220,12 +314,17 @@ export default function App() {
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   /** The user turn being rewritten in place, if any. */
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null);
+  const [openFile, setOpenFile] = useState<number | null>(null);
 
   const scroller = useRef<HTMLDivElement>(null);
   const tokens = useRef(0);
   const startedAt = useRef(0);
   /** The assistant turn that is streaming, so Stop can mark it. */
   const streamingReply = useRef<number | null>(null);
+  /** Client turn id → the stored row id, so Delete can wait for the insert. */
+  const pendingSave = useRef(new Map<number, Promise<number>>());
+  /** Turns whose file was removed before the insert finished swapping the id. */
+  const droppedFiles = useRef(new Set<number>());
 
   const refreshHistory = useCallback(async () => {
     try {
@@ -491,28 +590,48 @@ export default function App() {
   const busy = phase !== "idle" || switching;
   const attachKib = Math.max(1, Math.round(attachLimit / 1024));
 
-  // Only installed models can be switched to, from the catalog or Ollama.
+  // The plan Start will use. A governor drop sticks until restart, so the
+  // list follows the engine tier, not the hardware probe from launch.
+  const planTier = engine?.tier ?? hardware?.tier ?? null;
+  const ramGb = hardware?.ram_gb ?? null;
+  // Installed models, with a mark on anything this plan will not load. Ollama
+  // and local files have no tier: a large one stays selectable and is marked.
   const modelChoices = [
     ...models
       .filter((model) => model.installed)
-      .map((model) => ({
+      .map((model) => {
+        const blocked = !planFits(model.tier, planTier);
+        return {
+          id: model.id,
+          label: model.id,
+          meta: `${model.size_gb.toFixed(2)} GB`,
+          group: `T${model.tier} · ${model.tier_name}`,
+          blocked,
+          mark: blocked ? `needs T${model.tier}` : null,
+        };
+      }),
+    ...ollama.map((model) => {
+      const big = !fileFits(model.size_gb * 1_073_741_824, ramGb);
+      return {
         id: model.id,
-        label: model.id,
+        label: model.name,
         meta: `${model.size_gb.toFixed(2)} GB`,
-        group: `T${model.tier} · ${model.tier_name}`,
-      })),
-    ...ollama.map((model) => ({
-      id: model.id,
-      label: model.name,
-      meta: `${model.size_gb.toFixed(2)} GB`,
-      group: "Ollama",
-    })),
-    ...local.map((entry) => ({
-      id: entry.id,
-      label: entry.name,
-      meta: `${(entry.size_bytes / 1_073_741_824).toFixed(2)} GB`,
-      group: "Local files",
-    })),
+        group: "Ollama",
+        blocked: false,
+        mark: big ? "larger than RAM" : null,
+      };
+    }),
+    ...local.map((entry) => {
+      const big = !fileFits(entry.size_bytes, ramGb);
+      return {
+        id: entry.id,
+        label: entry.name,
+        meta: `${(entry.size_bytes / 1_073_741_824).toFixed(2)} GB`,
+        group: "Local files",
+        blocked: false,
+        mark: big ? "larger than RAM" : null,
+      };
+    }),
   ].filter(
     (choice, index, all) => all.findIndex((item) => item.id === choice.id) === index,
   );
@@ -636,7 +755,9 @@ export default function App() {
             ? [...outgoing, { role: "user", content: prompt }]
             : outgoing;
 
-      setTurns([...base, ...(addUser ? [turn("user", prompt)] : []), reply]);
+      const userTurn = addUser ? turn("user", prompt) : null;
+      if (userTurn) userTurn.id = -userTurn.id;
+      setTurns([...base, ...(userTurn ? [userTurn] : []), reply]);
       setPhase("streaming");
       tokens.current = 0;
       startedAt.current = performance.now();
@@ -655,9 +776,31 @@ export default function App() {
         }
       }
 
-      if (addUser) {
+      if (userTurn) {
+        const saving = appendMessage(store, "user", prompt)
+          .then((saved) => {
+            const dropped = droppedFiles.current.has(userTurn.id);
+            setTurns((previous) =>
+              previous.map((item) =>
+                item.id === userTurn.id
+                  ? {
+                      ...item,
+                      id: saved.id,
+                      at: saved.created_at,
+                      content: dropped ? splitFile(item.content).note : item.content,
+                    }
+                  : item,
+              ),
+            );
+            setOpenFile((current) => (current === userTurn.id ? saved.id : current));
+            return saved.id;
+          })
+          .finally(() => {
+            pendingSave.current.delete(userTurn.id);
+          });
+        pendingSave.current.set(userTurn.id, saving);
         try {
-          await appendMessage(store, "user", prompt);
+          await saving;
         } catch (cause) {
           setError(String(cause));
         }
@@ -855,6 +998,33 @@ export default function App() {
     const base = turns.slice(0, index);
     setEditing(null);
     await run(prompt, cloudArmed && cloudChoice ? "cloud" : "local", { base });
+  };
+
+  const removeFile = async (item: Turn) => {
+    const shown = splitFile(item.content);
+    if (!shown.file) return;
+    droppedFiles.current.add(item.id);
+    setTurns((previous) =>
+      previous.map((turnItem) =>
+        turnItem.id === item.id ? { ...turnItem, content: shown.note } : turnItem,
+      ),
+    );
+    setOpenFile((current) => (current === item.id ? null : current));
+    const pending = pendingSave.current.get(item.id);
+    let storedId = item.id;
+    if (pending) {
+      try {
+        storedId = await pending;
+      } catch {
+        return;
+      }
+    }
+    if (storedId < 0) return;
+    try {
+      await replaceMessage(storedId, shown.note);
+    } catch (cause) {
+      setError(String(cause));
+    }
   };
 
   const toggleEngine = async () => {
@@ -1241,7 +1411,10 @@ export default function App() {
               {/* min-w-0: a grid item defaults to min-width auto, which let the
                 composer row push the whole column past the window edge. */}
               <main className="flex min-h-0 min-w-0 flex-col">
-                <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-6 py-7">
+                <div
+                  ref={scroller}
+                  className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-7"
+                >
                   {turns.length === 0 ? (
                     <div className="mx-auto flex min-h-full w-full max-w-xl flex-col justify-center pb-12">
                       <h1 className="text-display font-medium tracking-[-0.02em]">
@@ -1334,9 +1507,9 @@ export default function App() {
                       </ul>
                     </div>
                   ) : (
-                    <ol className="mx-auto max-w-2xl space-y-6">
+                    <ol className="mx-auto min-w-0 max-w-2xl space-y-6">
                       {turns.map((item, index) => (
-                        <li key={item.id} className="flex flex-col gap-1.5">
+                        <li key={item.id} className="flex min-w-0 flex-col gap-1.5">
                           <div className="flex items-baseline justify-between gap-3">
                             <span className="font-mono text-meta text-ink-muted">
                               {item.role}
@@ -1344,11 +1517,15 @@ export default function App() {
                             <span className="flex items-baseline gap-3">
                               {!busy &&
                                 item.role === "user" &&
-                                editing?.id !== item.id && (
+                                editing?.id !== item.id &&
+                                splitFile(item.content).note.trim() !== "" && (
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      setEditing({ id: item.id, text: item.content })
+                                      setEditing({
+                                        id: item.id,
+                                        text: splitFile(item.content).note,
+                                      })
                                     }
                                     className="font-mono text-meta text-ink-muted transition-colors hover:text-ink"
                                   >
@@ -1426,8 +1603,8 @@ export default function App() {
                             <div
                               className={
                                 item.role === "user"
-                                  ? "border-l border-line pl-3.5 text-body leading-relaxed whitespace-pre-wrap"
-                                  : "border-l border-accent/40 pl-3.5 text-body leading-relaxed"
+                                  ? "min-w-0 border-l border-line pl-3.5 text-body leading-relaxed"
+                                  : "min-w-0 border-l border-accent/40 pl-3.5 text-body leading-relaxed"
                               }
                             >
                               {item.content ? (
@@ -1439,7 +1616,17 @@ export default function App() {
                                     }
                                   />
                                 ) : (
-                                  item.content
+                                  <UserFile
+                                    content={item.content}
+                                    open={openFile === item.id}
+                                    busy={busy}
+                                    onView={() =>
+                                      setOpenFile((current) =>
+                                        current === item.id ? null : item.id,
+                                      )
+                                    }
+                                    onDelete={() => void removeFile(item)}
+                                  />
                                 )
                               ) : busy && index === turns.length - 1 ? (
                                 // Waiting for the first token: a quiet spinner reads
@@ -1499,12 +1686,12 @@ export default function App() {
 
                 {notice && (
                   <div className="mx-6 mb-3 flex items-start justify-between gap-4 border border-line bg-surface px-4 py-2.5 text-note leading-relaxed">
-                    <span className="flex min-w-0 items-baseline gap-2">
+                    <span className="flex min-w-0 flex-1 items-start gap-2">
                       <Lamp tone="warn" />
                       <span className="shrink-0 font-mono text-meta text-warn">
-                        {notice.kind}
+                        {noticeLabel(notice.kind)}
                       </span>
-                      {notice.text}
+                      <span className="min-w-0 flex-1">{notice.text}</span>
                     </span>
                     <button
                       type="button"
@@ -1567,15 +1754,12 @@ export default function App() {
                 <div className="border-t border-line px-6 py-4">
                   <div className="mx-auto max-w-2xl rounded-panel border border-line bg-surface p-2 transition-colors focus-within:border-accent/50">
                     {attachment && (
-                      <div className="mb-1.5 flex items-center gap-2 px-1 font-mono text-meta text-ink-soft">
-                        <span className="min-w-0 flex-1 truncate">
-                          {attachment.name} ·{" "}
-                          {Math.max(1, Math.round(attachment.bytes / 1024))} KiB
-                        </span>
+                      <div className="mb-1.5 flex items-start gap-2 px-1">
+                        <FileTile name={attachment.name} />
                         <button
                           type="button"
                           onClick={() => setAttachment(null)}
-                          className="shrink-0 text-ink-muted transition-colors hover:text-ink"
+                          className="shrink-0 pt-1 font-mono text-meta text-ink-muted transition-colors hover:text-ink"
                         >
                           Remove
                         </button>
@@ -1675,8 +1859,13 @@ export default function App() {
                                 {modelChoices
                                   .filter((choice) => choice.group === group)
                                   .map((choice) => (
-                                    <option key={choice.id} value={choice.id}>
+                                    <option
+                                      key={choice.id}
+                                      value={choice.id}
+                                      disabled={choice.blocked}
+                                    >
                                       {choice.label} · {choice.meta}
+                                      {choice.mark ? ` · ${choice.mark}` : ""}
                                     </option>
                                   ))}
                               </optgroup>
@@ -1739,10 +1928,12 @@ export default function App() {
                   hardware={hardware}
                   engine={engine}
                   settings={settings}
-                  choices={modelChoices.map(({ id, label, meta }) => ({
+                  choices={modelChoices.map(({ id, label, meta, mark, blocked }) => ({
                     id,
                     label,
                     meta,
+                    mark,
+                    blocked,
                   }))}
                   store={store}
                   apiKeys={apiKeys}

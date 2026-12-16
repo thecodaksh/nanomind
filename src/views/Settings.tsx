@@ -17,7 +17,13 @@ import type {
   ToolAudit,
 } from "../lib/types";
 
-type Choice = { id: string; label: string; meta: string };
+type Choice = {
+  id: string;
+  label: string;
+  meta: string;
+  mark: string | null;
+  blocked: boolean;
+};
 
 const SECTIONS = [
   { id: "engine", label: "Engine" },
@@ -317,8 +323,9 @@ export default function Settings({
                 >
                   <option value="">automatic — best installed model</option>
                   {choices.map((choice) => (
-                    <option key={choice.id} value={choice.id}>
+                    <option key={choice.id} value={choice.id} disabled={choice.blocked}>
                       {choice.label} · {choice.meta}
+                      {choice.mark ? ` · ${choice.mark}` : ""}
                     </option>
                   ))}
                 </select>

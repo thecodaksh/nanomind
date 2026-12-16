@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { splitFile } from "./fileNote";
 import type {
   ApiKey,
   Attachment,
@@ -961,6 +962,18 @@ export async function truncateMessages(
   await invoke("truncate_messages", { conversationId, keep });
 }
 
+/** Rewrite one stored message. Removing a file card uses this so the text leaves the database. */
+export async function replaceMessage(id: number, content: string): Promise<void> {
+  if (!isDesktop) {
+    for (const list of demoMessages.values()) {
+      const message = list.find((item) => item.id === id);
+      if (message) message.content = content;
+    }
+    return;
+  }
+  await invoke("replace_message", { id, content });
+}
+
 export async function exportConversation(id: number): Promise<string> {
   if (!isDesktop) {
     const conversation = demoConversations.find((item) => item.id === id);
@@ -1002,7 +1015,9 @@ function demoSnippet(content: string, needle: string): string {
 
 /** Mirrors the backend's excerpt: first line, 48 characters, ellipsised. */
 function demoExcerpt(content: string): string {
-  const line = (content.split("\n")[0] ?? "").trim();
+  const shown = splitFile(content);
+  const source = shown.note || shown.file?.name || content;
+  const line = (source.split("\n")[0] ?? "").trim();
   const title = [...line].slice(0, 48).join("");
   if ([...line].length > 48) return `${title}…`;
   return title === "" ? "New chat" : title;

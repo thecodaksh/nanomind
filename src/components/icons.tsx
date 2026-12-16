@@ -145,3 +145,61 @@ export function Chevron({ className }: Props) {
     </Svg>
   );
 }
+
+const CODE = new Set([
+  "html",
+  "css",
+  "js",
+  "jsx",
+  "ts",
+  "tsx",
+  "rs",
+  "py",
+  "sh",
+  "sql",
+  "xml",
+  "ps1",
+]);
+const TABLE = new Set(["csv", "tsv"]);
+
+function extension(name: string): string {
+  const dot = name.lastIndexOf(".");
+  if (dot <= 0 || dot === name.length - 1) return "";
+  return name.slice(dot + 1).toLowerCase();
+}
+
+/** A file mark that follows the extension: code, JSON, a table, or a page. */
+export function FileGlyph({ name, className }: Props & { name: string }) {
+  const ext = extension(name);
+  if (CODE.has(ext)) {
+    return (
+      <Svg className={className}>
+        <path d="M6.2 4.5 3.2 8l3 3.5" />
+        <path d="M9.8 4.5 12.8 8l-3 3.5" />
+      </Svg>
+    );
+  }
+  if (ext === "json") {
+    return (
+      <Svg className={className}>
+        <path d="M6.6 3.2H4v9.6h2.6" />
+        <path d="M9.4 3.2H12v9.6H9.4" />
+      </Svg>
+    );
+  }
+  if (TABLE.has(ext)) {
+    return (
+      <Svg className={className}>
+        <rect x="2.2" y="2.8" width="11.6" height="10.4" rx="1" />
+        <path d="M2.2 6.2h11.6M2.2 9.6h11.6M6.4 2.8v10.4" />
+      </Svg>
+    );
+  }
+  return (
+    <Svg className={className}>
+      <path d="M4 2.2h5.1L13 6.1v7.7H4z" />
+      <path d="M9 2.4V6h3.8" />
+      <path d="M6 9h4M6 11.2h2.6" />
+    </Svg>
+  );
+}

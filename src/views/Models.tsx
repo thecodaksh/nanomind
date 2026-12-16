@@ -4,6 +4,7 @@ import { Chat, Chevron, Code, Think, Tools, Vision } from "../components/icons";
 import Lamp from "../components/Lamp";
 import LocalFiles from "../components/LocalFiles";
 import Switch from "../components/Switch";
+import { fileFits, planFits } from "../lib/fit";
 import type {
   EngineStatus,
   Hardware,
@@ -96,6 +97,7 @@ function Actions({
   running,
   busy,
   confirming,
+  held,
   onUse,
   onDefault,
   onDelete,
@@ -105,6 +107,8 @@ function Actions({
   running: boolean;
   busy: boolean;
   confirming: boolean;
+  /** This plan will not load the model. Use and default stay off; delete stays. */
+  held: boolean;
   onUse: () => void;
   onDefault: () => void;
   onDelete?: () => void;
@@ -119,7 +123,7 @@ function Actions({
         <button
           type="button"
           onClick={onDefault}
-          disabled={busy}
+          disabled={busy || held}
           className="h-7 text-meta text-ink-muted transition-colors hover:text-ink disabled:opacity-40"
         >
           make default
@@ -145,7 +149,7 @@ function Actions({
           in use
         </span>
       ) : (
-        <Action label="use" onClick={onUse} disabled={busy} />
+        <Action label="use" onClick={onUse} disabled={busy || held} />
       )}
     </div>
   );
@@ -199,6 +203,8 @@ export default function ModelsView({
   onRemoveLocal: (id: string) => void;
 }) {
   const running = engine?.running ?? false;
+  const planTier = engine?.tier ?? hardware?.tier ?? null;
+  const ramGb = hardware?.ram_gb ?? null;
   const installed = models.filter((model) => model.installed).length;
   const currentId = (running ? engine?.model : engine?.selected) || null;
   const catalogHit = currentId
@@ -433,6 +439,7 @@ export default function ModelsView({
                       const event = progress[model.id];
                       const downloading = event !== undefined;
                       const isDefault = defaultModel === model.id;
+                      const held = !planFits(model.tier, planTier);
 
                       return (
                         <li key={`${model.tier}-${model.id}`} className="py-3">
@@ -446,6 +453,11 @@ export default function ModelsView({
                                     {model.recommended && (
                                       <span className="ml-2 font-mono text-meta text-ink-muted">
                                         recommended
+                                      </span>
+                                    )}
+                                    {held && (
+                                      <span className="ml-2 font-mono text-meta text-ink-muted">
+                                        needs T{model.tier}
                                       </span>
                                     )}
                                     {active && (
@@ -518,6 +530,7 @@ export default function ModelsView({
                                 running={running}
                                 busy={busy || downloading}
                                 confirming={confirming === model.id}
+                                held={held}
                                 onUse={() => onSelect(model.id)}
                                 onDefault={() => onSetDefault(model.id)}
                                 onDelete={() => confirmDelete(model.id)}
@@ -532,7 +545,7 @@ export default function ModelsView({
                                   <button
                                     type="button"
                                     onClick={() => onSetDefault(model.id)}
-                                    disabled={busy}
+                                    disabled={busy || held}
                                     className="h-7 text-meta text-ink-muted transition-colors hover:text-ink disabled:opacity-40"
                                   >
                                     make default
@@ -581,6 +594,7 @@ export default function ModelsView({
                   const active = running
                     ? engine?.model === model.id
                     : engine?.selected === model.id;
+                  const big = !fileFits(model.size_gb * 1_073_741_824, ramGb);
 
                   return (
                     <li key={model.id} className="py-3">
@@ -603,6 +617,7 @@ export default function ModelsView({
                               </span>
                               <span className="tnum mt-1 block font-mono text-meta text-ink-muted">
                                 {model.size_gb.toFixed(2)} GB · already on disk
+                                {big ? " · larger than RAM" : ""}
                               </span>
                             </span>
                           </summary>
@@ -629,6 +644,7 @@ export default function ModelsView({
                           running={running}
                           busy={busy}
                           confirming={false}
+                          held={false}
                           onUse={() => onSelect(model.id)}
                           onDefault={() => onSetDefault(model.id)}
                         />
@@ -664,6 +680,7 @@ export default function ModelsView({
             defaultModel={defaultModel}
             running={running}
             engineModel={engine?.model ?? ""}
+            ramGb={ramGb}
             busy={busy}
             onAdd={onAddLocal}
             onRemove={onRemoveLocal}

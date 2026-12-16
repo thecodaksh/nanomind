@@ -399,11 +399,19 @@ async fn pick_attachment(
         app.dialog()
             .file()
             .set_title(format!("Attach a text file (up to {} KiB)", cap / 1024))
+            // Two choices, both text. No "All files" entry: the model only
+            // reads the characters, so a picture is not an option here.
+            // A drop still reaches `attach::read`, which refuses binary.
             .add_filter(
                 "Text",
                 &[
-                    "txt", "md", "csv", "tsv", "json", "log", "toml", "yaml", "yml", "ini", "html",
-                    "css", "js", "ts", "tsx", "rs", "py", "sh", "sql",
+                    "txt", "md", "log", "csv", "tsv", "json", "toml", "yaml", "yml", "ini",
+                ],
+            )
+            .add_filter(
+                "Code",
+                &[
+                    "html", "css", "js", "jsx", "ts", "tsx", "rs", "py", "sh", "sql", "xml", "ps1",
                 ],
             )
             .blocking_pick_file()
@@ -533,6 +541,11 @@ fn truncate_messages(
     keep: i64,
 ) -> Result<(), String> {
     state.store()?.truncate(conversation_id, keep)
+}
+
+#[tauri::command]
+fn replace_message(state: State<'_, AppState>, id: i64, content: String) -> Result<(), String> {
+    state.store()?.replace(id, &content)
 }
 
 #[tauri::command]
@@ -990,6 +1003,7 @@ pub fn run() {
             conversation_messages,
             append_message,
             truncate_messages,
+            replace_message,
             export_conversation,
             model_catalog,
             ollama_models,

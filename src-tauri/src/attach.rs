@@ -44,6 +44,33 @@ pub struct Attachment {
     pub text: String,
 }
 
+/// The first bytes of a picture or other binary file. Checked before the
+/// size cap so a large PNG is not described as a text file that is too long.
+fn head_is_binary(path: &std::path::Path) -> bool {
+    let mut file = match std::fs::File::open(path) {
+        Ok(file) => file,
+        Err(_) => return false,
+    };
+    let mut buf = [0u8; 16];
+    let n = std::io::Read::read(&mut file, &mut buf).unwrap_or(0);
+    let head = &buf[..n];
+    head.contains(&0)
+        || head.starts_with(b"\x89PNG")
+        || head.starts_with(&[0xFF, 0xD8, 0xFF])
+        || head.starts_with(b"GIF8")
+        || head.starts_with(b"%PDF")
+        || head.starts_with(b"RIFF")
+}
+
+/// A service-account file or a PEM block. The text would be stored in the
+/// chat and sent with the next message, including to cloud if that is ticked.
+fn looks_like_a_key(text: &str) -> bool {
+    text.contains("BEGIN PRIVATE KEY")
+        || text.contains("BEGIN RSA PRIVATE KEY")
+        || text.contains("BEGIN OPENSSH PRIVATE KEY")
+        || text.contains("\"private_key\"")
+}
+
 pub fn read(path: &str, cap: u64) -> Result<Attachment, String> {
     let path = std::path::Path::new(path.trim());
     if path.as_os_str().is_empty() {
@@ -59,6 +86,13 @@ pub fn read(path: &str, cap: u64) -> Result<Attachment, String> {
         return Err(format!("{name} is a folder, not a file"));
     }
     let cap = cap.clamp(MIN_BYTES, MAX_BYTES);
+    // A picture fails the size check first and would be described as "too big
+    // for 8 KiB", which hides the real rule: attachments are text.
+    if head_is_binary(path) {
+        return Err(format!(
+            "{name} is a picture or another binary file. Attach a text file."
+        ));
+    }
     if meta.len() > cap {
         return Err(format!(
             "{name} is {} KiB; on this machine an attachment is capped at {} KiB",
@@ -72,6 +106,11 @@ pub fn read(path: &str, cap: u64) -> Result<Attachment, String> {
         return Err(format!("{name} looks binary; attach a text file"));
     }
     let text = String::from_utf8(bytes).map_err(|_| format!("{name} is not UTF-8 text"))?;
+    if looks_like_a_key(&text) {
+        return Err(format!(
+            "{name} contains a private key, so it was not attached."
+        ));
+    }
 
     Ok(Attachment {
         name,
@@ -137,6 +176,31 @@ mod tests {
         assert!(read(&file, 8 * 1024).is_ok());
         // A lower cap is not silently ignored: the same file is then refused.
         assert!(read(&file, MIN_BYTES).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_picture_is_refused_as_a_picture_even_when_it_is_also_too_big() {
+        let dir = fixture("png");
+        let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+        bytes.resize(9 * 1024, b'x');
+        std::fs::write(dir.join("shot.png"), bytes).unwrap();
+        let err = read(&dir.join("shot.png").display().to_string(), 8 * 1024).unwrap_err();
+        assert!(err.contains("picture"), "{err}");
+        assert!(!err.contains("capped"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_private_key_is_not_attached() {
+        let dir = fixture("key");
+        std::fs::write(
+            dir.join("account.json"),
+            "{\n  \"private_key\": \"-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----\\n\"\n}\n",
+        )
+        .unwrap();
+        let err = read(&dir.join("account.json").display().to_string(), MAX_BYTES).unwrap_err();
+        assert!(err.contains("private key"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
