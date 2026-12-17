@@ -157,30 +157,35 @@ fn set_local_api(state: State<'_, AppState>, on: bool) -> Result<engine::Status,
     Ok(status)
 }
 
-/// Whether the downloaded Vulkan pack is turned on. A missing pack file always
-/// reads as off, so the UI never claims a pack that is not on disk.
-fn pack_active(state: &AppState) -> bool {
-    state
+/// The chosen pack id from settings, if it names a known pack. A missing pack
+/// file still reads as off in `packs::status`, so the UI never claims a pack
+/// that is not on disk.
+fn pack_setting(state: &AppState) -> Option<String> {
+    let value = state
         .store
-        .as_ref()
-        .and_then(|store| store.setting(packs::SETTING).ok().flatten())
-        .as_deref()
-        == Some("vulkan")
+        .as_ref()?
+        .setting(packs::SETTING)
+        .ok()
+        .flatten()?;
+    packs::find(&value).map(|pack| pack.id.to_string())
 }
 
-/// State of the optional Vulkan pack: installed, turned on, bytes on disk.
+/// State of the optional acceleration packs: installed, turned on, bytes on
+/// disk.
 #[tauri::command]
-fn pack_status(state: State<'_, AppState>) -> packs::Status {
-    packs::status(pack_active(&state))
+fn pack_status(state: State<'_, AppState>) -> Vec<packs::Status> {
+    packs::statuses(pack_setting(&state).as_deref())
 }
 
-/// Download and verify the pinned Vulkan pack. Refused while the engine runs,
-/// so the pack folder is never swapped under a live process.
+/// Download and verify a pinned pack. Refused while the engine runs, so the
+/// pack folder is never swapped under a live process.
 #[tauri::command]
-async fn install_vulkan_pack(
+async fn install_pack(
     state: State<'_, AppState>,
+    pack: String,
     on_event: Channel<models::Progress>,
-) -> Result<packs::Status, String> {
+) -> Result<Vec<packs::Status>, String> {
+    let def = packs::find(&pack).ok_or_else(|| format!("unknown engine pack {pack}"))?;
     let running = state
         .engine
         .lock()
@@ -188,36 +193,47 @@ async fn install_vulkan_pack(
         .status()
         .running;
     if running {
-        return Err("stop the engine before installing the Vulkan pack".to_string());
+        return Err(format!(
+            "stop the engine before installing the {} pack",
+            def.label
+        ));
     }
-    packs::download(on_event).await?;
-    Ok(packs::status(pack_active(&state)))
+    packs::download(def, on_event).await?;
+    Ok(packs::statuses(pack_setting(&state).as_deref()))
 }
 
-/// Turn the downloaded Vulkan pack on or off. Takes effect at the next engine
-/// start; refused while the engine runs.
+/// Choose the engine: `cpu` or one downloaded pack. Takes effect at the next
+/// engine start; refused while the engine runs.
 #[tauri::command]
-fn set_engine_pack(state: State<'_, AppState>, on: bool) -> Result<packs::Status, String> {
+fn set_engine_pack(state: State<'_, AppState>, pack: String) -> Result<Vec<packs::Status>, String> {
     let store = state.store()?;
-    let exe = packs::exe();
-    if on && !exe.is_file() {
-        return Err("download the Vulkan pack first".to_string());
+    let chosen = if pack == "cpu" {
+        None
+    } else {
+        Some(packs::find(&pack).ok_or_else(|| format!("unknown engine pack {pack}"))?)
+    };
+    let exe = chosen.map(packs::exe);
+    if let (Some(path), Some(def)) = (&exe, chosen)
+        && !path.is_file()
+    {
+        return Err(format!("download the {} pack first", def.label));
     }
     {
         let mut engine = state
             .engine
             .lock()
             .map_err(|_| "engine state is poisoned".to_string())?;
-        engine.set_pack(on.then_some(exe))?;
+        engine.set_pack(exe)?;
     }
-    if let Err(error) = store.set_setting(packs::SETTING, if on { "vulkan" } else { "cpu" }) {
+    let value = chosen.map_or("cpu", |def| def.id);
+    if let Err(error) = store.set_setting(packs::SETTING, value) {
         // Do not leave the engine on a binary the next launch will not use.
         if let Ok(mut engine) = state.engine.lock() {
             let _ = engine.set_pack(None);
         }
         return Err(error);
     }
-    Ok(packs::status(on))
+    Ok(packs::statuses(chosen.map(|def| def.id)))
 }
 
 #[tauri::command]
@@ -910,11 +926,16 @@ pub fn run() {
     }
     // An acceleration pack is the same kind of preference: remembered across
     // launches, and ignored when its files are gone.
-    if let Some(store) = &store
-        && store.setting(packs::SETTING).ok().flatten().as_deref() == Some("vulkan")
-        && packs::exe().is_file()
+    if let Some(def) = store
+        .as_ref()
+        .and_then(|store| store.setting(packs::SETTING).ok().flatten())
+        .as_deref()
+        .and_then(packs::find)
     {
-        let _ = engine.set_pack(Some(packs::exe()));
+        let exe = packs::exe(def);
+        if exe.is_file() {
+            let _ = engine.set_pack(Some(exe));
+        }
     }
 
     // The Run key follows the preference, never the other way round. An update
@@ -1048,7 +1069,7 @@ pub fn run() {
             create_api_key,
             delete_api_key,
             pack_status,
-            install_vulkan_pack,
+            install_pack,
             set_engine_pack,
             chat,
             stop_chat,

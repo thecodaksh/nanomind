@@ -38,16 +38,16 @@ and this file is the bug.
 | `list_api_keys` | — | `ApiKey[]` | Named keys for the Local API: `{ id, name, key, created_at }`. The value is read from Credential Manager, so the list can copy it; `key` is empty when the credential is gone. |
 | `create_api_key` | `{ name }` | `ApiKey[]` | Generates `nm_` + 48 hex, saves it in Credential Manager under `local-key:<id>`, and returns the new list. At most 20 keys; refused while a running engine serves the Local API. |
 | `delete_api_key` | `{ id }` | `ApiKey[]` | Deletes the credential and its list entry. Refused while a running engine serves the Local API, because the accepted list is fixed at spawn. |
-| `pack_status` | — | `PackStatus` | The optional Vulkan pack (ADR-005): `{ installed, active, bytes, tag }`. `active` is false when the setting is on but the files are missing. |
-| `install_vulkan_pack` | `{ onEvent }` | `PackStatus` | Downloads the pinned llama.cpp `b13409` win-vulkan-x64 zip from GitHub Releases, checks its SHA-256, unpacks `llama-server.exe` and its root DLLs into app data `packs/vulkan/`, and refuses the pack unless `--list-devices` reports a Vulkan device. Progress uses `ModelProgress`. Refused while the engine runs. |
-| `set_engine_pack` | `{ on }` | `PackStatus` | Turns the downloaded pack on or off; applies at the next engine start. Refused while the engine runs, and refused when `on` is true but the pack is not installed. |
+| `pack_status` | — | `PackStatus[]` | The optional acceleration packs (ADR-005), Vulkan and CUDA: `{ id, label, installed, active, bytes, tag }` each. `active` is false when the setting names another engine or the files are missing. |
+| `install_pack` | `{ pack, onEvent }` | `PackStatus[]` | Downloads the pinned llama.cpp `b13409` archives for `pack` (`vulkan`: one win-vulkan-x64 zip; `cuda`: win-cuda-12.4-x64 engine zip plus cudart-12.4 runtime zip) from GitHub Releases, checks each SHA-256, unpacks `llama-server.exe` and root DLLs into app data `packs/<pack>/`, and refuses the pack unless `--list-devices` reports a Vulkan or CUDA device. Progress uses `ModelProgress`. Refused while the engine runs. |
+| `set_engine_pack` | `{ pack }` | `PackStatus[]` | Chooses the engine: `cpu`, `vulkan` or `cuda`. Applies at the next engine start. Refused while the engine runs, and refused when the pack is not installed. |
 
 `Status.backend` is what the sidecar reports it can use
 (`llama-server --list-devices`, run once per session), and
 `Status.planned_backend` is what the tier asks for. They differ when the machine
 has a GPU but the active sidecar is the CPU build (the default) — the app then
-serves on the CPU and says so. With the Vulkan pack turned on, the probe runs
-against the pack and reports `vulkan`. `-ngl` is only passed when a device was
+serves on the CPU and says so. With a pack turned on, the probe runs against
+the pack and reports `vulkan` or `cuda`. `-ngl` is only passed when a device was
 seen and `-cmoe` only for a CUDA device.
 
 `Status.error` carries the reason a crashed or failed engine is not running, and

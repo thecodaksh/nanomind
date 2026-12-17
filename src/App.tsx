@@ -38,7 +38,7 @@ import {
   governorStatus,
   hfDownload,
   hfKey,
-  installVulkanPack,
+  installPack,
   isDesktop,
   listConversations,
   localModels,
@@ -301,8 +301,11 @@ export default function App() {
   const [local, setLocal] = useState<LocalModel[]>([]);
   const [progress, setProgress] = useState<Record<string, ModelProgress>>({});
   const [settings, setSettings] = useState<ModelSettings | null>(null);
-  const [pack, setPack] = useState<PackStatus | null>(null);
-  const [packProgress, setPackProgress] = useState<ModelProgress | null>(null);
+  const [packs, setPacks] = useState<PackStatus[]>([]);
+  const [packProgress, setPackProgress] = useState<{
+    id: string;
+    event: ModelProgress;
+  } | null>(null);
   const [notice, setNotice] = useState<GovernorNotice | null>(null);
   const [toolRoots, setToolRoots] = useState<string[]>([]);
   const [toolCalls, setToolCalls] = useState<ToolAudit[]>([]);
@@ -471,9 +474,9 @@ export default function App() {
         // The Local API is optional; an unreadable list leaves it empty.
       }
       try {
-        setPack(await getPackStatus());
+        setPacks(await getPackStatus());
       } catch {
-        // The Vulkan pack is optional; no status just hides the row as off.
+        // The packs are optional; no status just hides the rows as off.
       }
       try {
         setCloud(await getCloudStatus());
@@ -1226,19 +1229,19 @@ export default function App() {
     }
   };
 
-  /** Download the Vulkan pack. Errors are shown by the Settings form. */
-  const doInstallPack = async () => {
+  /** Download a pack. Errors are shown by the Settings form. */
+  const doInstallPack = async (id: string) => {
     setPackProgress(null);
     try {
-      setPack(await installVulkanPack((event) => setPackProgress(event)));
+      setPacks(await installPack(id, (event) => setPackProgress({ id, event })));
     } finally {
       setPackProgress(null);
     }
   };
 
-  /** Turn the Vulkan pack on or off; applies at the next engine start. */
-  const doPack = async (on: boolean) => {
-    setPack(await setEnginePack(on));
+  /** Turn a pack on, or go back to the CPU engine; applies at the next start. */
+  const doPack = async (id: string, on: boolean) => {
+    setPacks(await setEnginePack(on ? id : "cpu"));
     setEngine(await getEngineStatus());
   };
 
@@ -1979,7 +1982,7 @@ export default function App() {
                   onRunInBackground={(on) => void doRunInBackground(on)}
                   onAutostart={(on) => void doAutostart(on)}
                   onToggleEngine={() => void toggleEngine()}
-                  pack={pack}
+                  packs={packs}
                   packProgress={packProgress}
                   onInstallPack={doInstallPack}
                   onPack={doPack}

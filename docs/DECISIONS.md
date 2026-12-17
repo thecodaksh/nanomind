@@ -157,7 +157,21 @@ data `packs/vulkan/`, checks the digest before unpacking, keeps only
 `llama-server.exe` and root DLLs, and refuses the pack unless
 `--list-devices` reports a Vulkan device. A separate switch (`engine_pack`)
 turns it on; it is refused while the engine runs and takes effect at the next
-start. CUDA is still not implemented.
+start.
+
+**Amendment 17 Dec 2026 — CUDA pack wired in.** **Settings → Engine → CUDA
+engine pack** downloads two pinned `b13409` Windows archives:
+`llama-b13409-bin-win-cuda-12.4-x64.zip` (SHA-256
+`bca96a6734b4a03e6229bc773047752a70a337951311450c339402c9fee24fba`) and
+`cudart-llama-bin-win-cuda-12.4-x64.zip` (SHA-256
+`8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6`, about 780 MB
+together). Each archive's digest is checked before unpacking; only
+`llama-server.exe` and root DLLs are kept, in app data `packs/cuda/`. The pack
+is refused unless `--list-devices` reports a CUDA device. `engine_pack` now
+holds `cpu`, `vulkan` or `cuda`, so only one pack can be on at a time; the pack
+stays opt-in and is off by default. The reference laptop has no NVIDIA GPU, so
+the CUDA path was tested here only up to the device probe, which refuses the
+pack; decode speed on an NVIDIA card is not measured.
 
 ---
 

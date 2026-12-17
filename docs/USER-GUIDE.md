@@ -196,7 +196,7 @@ While it is on, **any** program running as you can use the model and read its
 replies. It exists only while NanoMind runs with the engine on. Turn it back off
 on a shared machine.
 
-### Vulkan engine pack (optional)
+### Engine packs (optional)
 
 On a machine whose tier plans a GPU (T2 and above), **Settings → Engine → Vulkan
 engine pack** offers a download of the pinned llama.cpp Vulkan build (about 30 MB
@@ -210,7 +210,19 @@ the pack unless the build reports a Vulkan device.
 - On the Intel laptop measured here, Vulkan made prompt processing faster but
   token generation a little slower than the CPU engine at `-ngl 20`. See
   `docs/PERFORMANCE.md`.
-- No CUDA pack yet.
+
+**Settings → Engine → CUDA engine pack** is the opt-in NVIDIA path. It downloads
+two pinned llama.cpp `b13409` archives (CUDA 12.4 engine and runtime, about
+780 MB together), checks both SHA-256 digests, keeps `llama-server.exe` and the
+DLLs in app data under `packs/cuda/`, and refuses the pack unless the build
+reports a CUDA device. Only one pack can be on at a time; `engine_pack` holds
+`cpu`, `vulkan` or `cuda`.
+
+- Needs an NVIDIA card with a CUDA 12.x driver. On a machine without one the
+download is refused at the device probe and the CPU engine stays in use.
+- With a CUDA device the engine reports `cuda` in the header, passes `-ngl` and
+  `-cmoe` (experts on the CPU for MoE files). Decode speed on an NVIDIA card is
+  not measured yet.
 
 ### Running in the tray (optional)
 
@@ -319,7 +331,8 @@ only.
 
 ## Known gaps
 
-- No CUDA pack: the Vulkan pack downloads on demand (ADR-005); CUDA is not built.
+- CUDA pack is tested only up to the device probe: this machine has no NVIDIA
+  GPU, so its speed on an NVIDIA card is not measured.
 - Settings shows a newer release and opens its page. The app does not download or install it, so each new build is still a manual install.
 - No code signing: the binary is unsigned; future releases will be signed.
 - No CLI binary: `scripts/nanomind.sh` / `scripts/nanomind.cmd` call the Local

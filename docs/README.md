@@ -29,10 +29,10 @@ phase documents in this folder; where they disagree, the ADRs win.
 | Governor | Working: 30 s sampling, drops a tier or stops the engine, leaves a notice |
 | Local API for other apps | Opt-in: engine on `127.0.0.1:11435/v1`, off by default, optional named keys (ADR-015) |
 | Cloud | Working but unverified end to end: no provider key has been supplied here |
-| GPU offload | Optional: the bundled sidecar is CPU-only; **Settings → Engine → Vulkan engine pack** downloads the pinned llama.cpp `b13409` Vulkan build (SHA-256 checked), off by default |
-| NSIS installer | **Built**: `src-tauri/target/release/bundle/nsis/NanoMind_0.1.0_x64-setup.exe` (10.23 MiB, build of 17 Dec 2026). Unsigned locally; `release.yml` signs when the certificate secrets exist. Settings can point at a newer release; it does not install it |
+| GPU offload | Optional: the bundled sidecar is CPU-only; **Settings → Engine** downloads the pinned llama.cpp `b13409` Vulkan pack or the opt-in CUDA 12.4 pack (SHA-256 checked), both off by default |
+| NSIS installer | **Built**: `src-tauri/target/release/bundle/nsis/NanoMind_0.1.0_x64-setup.exe` (10.24 MiB, build of 17 Dec 2026). Unsigned locally; `release.yml` signs when the certificate secrets exist. Settings can point at a newer release; it does not install it |
 | File tools | Working: `list_files`, `read_file` and `search_files` inside folders you add; `write_file` (previous contents kept in `trash/`) and `make_folder` each need an **Allow** click (ADR-016) |
-| Acceleration packs | Vulkan pack downloads on demand (ADR-005); CUDA pack and updater **not implemented** |
+| Acceleration packs | Vulkan and CUDA packs download on demand (ADR-005); updater **not implemented** |
 
 The interface is expected to say which of these is true on the current machine.
 If the sidecar has no GPU device, the header reports `cpu` even on a T2 machine

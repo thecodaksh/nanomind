@@ -14,7 +14,7 @@ Acceleration packs, downloaded on demand in production (ADR-005):
 
 ```
 llama-<tag>-bin-win-vulkan-x64.zip          NVIDIA / AMD / Intel, one pack
-llama-<tag>-bin-win-cuda-13.5-x64.zip       + cudart-llama-bin-win-cuda-13.5-x64.zip
+llama-<tag>-bin-win-cuda-12.4-x64.zip       + cudart-llama-bin-win-cuda-12.4-x64.zip
 llama-<tag>-bin-win-openvino-2026.4.1-x64.zip   NPU / Intel GPU experiments only
 ```
 
@@ -25,9 +25,9 @@ CPU pack the installer ships (ADR-005):
 binaries/llama-server-x86_64-pc-windows-msvc.exe
 ```
 
-The app can also download the pinned Vulkan pack itself (Settings → Engine →
-Vulkan engine pack, ADR-005). It lands in app data `packs/vulkan/`, is SHA-256
-checked, and is used only when the user turns it on.
+The app can also download the pinned Vulkan and CUDA packs itself (Settings →
+Engine, ADR-005). They land in app data `packs/vulkan/` and `packs/cuda/`, each
+archive is SHA-256 checked, and a pack is used only when the user turns it on.
 
 A Vulkan build of the same llama.cpp commit can sit beside it for dev runs, as
 one exe:

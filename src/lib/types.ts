@@ -33,8 +33,12 @@ export type EngineStatus = {
   hold: "loaded" | "idle" | "cooling" | "off";
 };
 
-/** The optional Vulkan acceleration pack (ADR-005). */
+/** An optional acceleration pack (ADR-005). */
 export type PackStatus = {
+  /** `vulkan` or `cuda`. */
+  id: string;
+  /** Display name: `Vulkan` or `CUDA`. */
+  label: string;
   /** The pack is in app data and its server binary is present. */
   installed: boolean;
   /** Turned on; the next engine start uses it. */

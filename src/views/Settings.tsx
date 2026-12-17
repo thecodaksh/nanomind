@@ -126,7 +126,7 @@ export default function Settings({
   onRunInBackground,
   onAutostart,
   onToggleEngine,
-  pack,
+  packs,
   packProgress,
   onInstallPack,
   onPack,
@@ -161,10 +161,10 @@ export default function Settings({
   onRunInBackground: (on: boolean) => void;
   onAutostart: (on: boolean) => void;
   onToggleEngine: () => void;
-  pack: PackStatus | null;
-  packProgress: ModelProgress | null;
-  onInstallPack: () => Promise<void>;
-  onPack: (on: boolean) => Promise<void>;
+  packs: PackStatus[];
+  packProgress: { id: string; event: ModelProgress } | null;
+  onInstallPack: (id: string) => Promise<void>;
+  onPack: (id: string, on: boolean) => Promise<void>;
   onLocalApi: (on: boolean) => void;
   onCreateKey: (name: string) => Promise<void>;
   onDeleteKey: (id: string) => Promise<void>;
@@ -229,23 +229,26 @@ export default function Settings({
   /** A running Local API keeps its key list, so changes wait for a stop. */
   const keysLocked = Boolean(engine?.local_api && engine.running);
 
-  // The pack row only matters on a machine whose plan wants a GPU, or once a
-  // pack is already on disk.
-  const showPack =
-    hardware?.backend === "vulkan" || Boolean(pack?.installed) || Boolean(pack?.active);
-  const downloadingPack = packProgress !== null;
+  // Pack rows matter on a machine whose plan wants a GPU, or once a pack is
+  // already on disk. Both packs are opt-in.
+  const gpuPlan = Boolean(
+    hardware && (hardware.backend === "vulkan" || hardware.backend === "cuda"),
+  );
+  const visiblePacks = packs.filter((pack) => gpuPlan || pack.installed || pack.active);
   const packPercent =
-    packProgress && packProgress.total > 0
-      ? Math.min(100, Math.floor((packProgress.done / packProgress.total) * 100))
+    packProgress && packProgress.event.total > 0
+      ? Math.min(
+          100,
+          Math.floor((packProgress.event.done / packProgress.event.total) * 100),
+        )
       : 0;
-  const packMb = pack ? Math.round(pack.bytes / (1024 * 1024)) : 0;
 
-  const downloadPack = async () => {
+  const downloadPack = async (id: string) => {
     if (packBusy) return;
     setPackBusy(true);
     setPackError(null);
     try {
-      await onInstallPack();
+      await onInstallPack(id);
     } catch (cause) {
       setPackError(String(cause));
     } finally {
@@ -253,10 +256,10 @@ export default function Settings({
     }
   };
 
-  const togglePack = async (on: boolean) => {
+  const togglePack = async (id: string, on: boolean) => {
     setPackError(null);
     try {
-      await onPack(on);
+      await onPack(id, on);
     } catch (cause) {
       setPackError(String(cause));
     }
@@ -426,41 +429,48 @@ export default function Settings({
                 </button>
               </Row>
 
-              {showPack && (
-                <Row
-                  label="Vulkan engine pack"
-                  hint={
-                    pack?.active
-                      ? `On: the next engine start uses the downloaded ${pack.tag} Vulkan build (${packMb} MB, SHA-256 checked).`
-                      : pack?.installed
-                        ? `Downloaded ${pack.tag} (${packMb} MB, SHA-256 checked). Turn on to serve on the GPU.`
-                        : `Optional download of llama.cpp ${pack?.tag ?? "b13409"} for Windows with Vulkan (about 30 MB). SHA-256 is checked before use.`
-                  }
-                >
-                  <div className="flex shrink-0 items-center gap-3">
-                    {pack?.installed && (
-                      <Switch
-                        checked={pack.active}
-                        onChange={(on) => void togglePack(on)}
-                        disabled={Boolean(engine?.running)}
-                        label="Use the Vulkan pack"
-                      />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void downloadPack()}
-                      disabled={Boolean(engine?.running) || packBusy}
-                      className="h-8 rounded-control border border-line bg-paper px-3 text-note transition-colors hover:border-ink-muted/50 disabled:opacity-40"
-                    >
-                      {downloadingPack
-                        ? `${packPercent}%`
-                        : pack?.installed
-                          ? "Download again"
-                          : "Download pack"}
-                    </button>
-                  </div>
-                </Row>
-              )}
+              {visiblePacks.map((pack) => {
+                const packMb = Math.round(pack.bytes / (1024 * 1024));
+                const downloading = packProgress?.id === pack.id;
+                return (
+                  <Row
+                    key={pack.id}
+                    label={`${pack.label} engine pack`}
+                    hint={
+                      pack.active
+                        ? `On: the next engine start uses the downloaded ${pack.tag} ${pack.label} build (${packMb} MB, SHA-256 checked).`
+                        : pack.installed
+                          ? `Downloaded ${pack.tag} (${packMb} MB, SHA-256 checked). Turn on to serve on the ${pack.label} GPU backend.`
+                          : pack.id === "cuda"
+                            ? `Optional download of llama.cpp ${pack.tag} for Windows with CUDA 12.4 (about 780 MB; engine and runtime archives). Needs an NVIDIA card. SHA-256 is checked before use.`
+                            : `Optional download of llama.cpp ${pack.tag} for Windows with Vulkan (about 30 MB). SHA-256 is checked before use.`
+                    }
+                  >
+                    <div className="flex shrink-0 items-center gap-3">
+                      {pack.installed && (
+                        <Switch
+                          checked={pack.active}
+                          onChange={(on) => void togglePack(pack.id, on)}
+                          disabled={Boolean(engine?.running)}
+                          label={`Use the ${pack.label} pack`}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void downloadPack(pack.id)}
+                        disabled={Boolean(engine?.running) || packBusy}
+                        className="h-8 rounded-control border border-line bg-paper px-3 text-note transition-colors hover:border-ink-muted/50 disabled:opacity-40"
+                      >
+                        {downloading
+                          ? `${packPercent}%`
+                          : pack.installed
+                            ? "Download again"
+                            : "Download pack"}
+                      </button>
+                    </div>
+                  </Row>
+                );
+              })}
               {packError && (
                 <p className="px-4 py-3 text-meta leading-relaxed text-danger">
                   {packError}

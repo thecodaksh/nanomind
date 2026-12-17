@@ -509,27 +509,40 @@ export async function deleteApiKey(id: string): Promise<ApiKey[]> {
   return invoke<ApiKey[]>("delete_api_key", { id });
 }
 
-const DEMO_PACK: PackStatus = {
-  installed: false,
-  active: false,
-  bytes: 0,
-  tag: "b13409",
-};
+const DEMO_PACKS: PackStatus[] = [
+  {
+    id: "vulkan",
+    label: "Vulkan",
+    installed: false,
+    active: false,
+    bytes: 0,
+    tag: "b13409",
+  },
+  { id: "cuda", label: "CUDA", installed: false, active: false, bytes: 0, tag: "b13409" },
+];
 
-let demoPack: PackStatus = DEMO_PACK;
+let demoPacks: PackStatus[] = DEMO_PACKS;
 
-export async function getPackStatus(): Promise<PackStatus> {
-  if (!isDesktop) return demoPack;
-  return invoke<PackStatus>("pack_status");
+export async function getPackStatus(): Promise<PackStatus[]> {
+  if (!isDesktop) return demoPacks;
+  return invoke<PackStatus[]>("pack_status");
 }
 
-/** Download the pinned Vulkan pack; Rust checks its SHA-256 before use. */
-export async function installVulkanPack(
+/** Download a pinned pack; Rust checks each archive's SHA-256 before use. */
+export async function installPack(
+  pack: string,
   onEvent: (event: ModelProgress) => void,
-): Promise<PackStatus> {
+): Promise<PackStatus[]> {
   if (!isDesktop) {
-    const total = 30_858_482;
-    onEvent({ kind: "start", done: 0, total, text: "Downloading the Vulkan pack" });
+    const current = demoPacks.find((entry) => entry.id === pack);
+    if (!current) throw new Error(`unknown engine pack ${pack}`);
+    const total = pack === "cuda" ? 781_546_106 : 30_858_482;
+    onEvent({
+      kind: "start",
+      done: 0,
+      total,
+      text: `Downloading the ${current.label} pack`,
+    });
     for (let step = 1; step <= 10; step += 1) {
       await sleep(30);
       onEvent({
@@ -539,27 +552,27 @@ export async function installVulkanPack(
         text: "Downloading",
       });
     }
-    demoPack = {
-      installed: true,
-      active: demoPack.active,
-      bytes: total,
-      tag: DEMO_PACK.tag,
-    };
+    demoPacks = demoPacks.map((entry) =>
+      entry.id === pack ? { ...entry, installed: true, bytes: total } : entry,
+    );
     onEvent({ kind: "done", done: total, total, text: "verified" });
-    return demoPack;
+    return demoPacks;
   }
   const channel = new Channel<ModelProgress>();
   channel.onmessage = onEvent;
-  return invoke<PackStatus>("install_vulkan_pack", { onEvent: channel });
+  return invoke<PackStatus[]>("install_pack", { pack, onEvent: channel });
 }
 
-/** Turn the downloaded Vulkan pack on or off; takes effect at the next start. */
-export async function setEnginePack(on: boolean): Promise<PackStatus> {
+/** Choose `cpu` or one downloaded pack; takes effect at the next start. */
+export async function setEnginePack(pack: string): Promise<PackStatus[]> {
   if (!isDesktop) {
-    demoPack = { ...demoPack, active: on && demoPack.installed };
-    return demoPack;
+    demoPacks = demoPacks.map((entry) => ({
+      ...entry,
+      active: pack === entry.id && entry.installed,
+    }));
+    return demoPacks;
   }
-  return invoke<PackStatus>("set_engine_pack", { on });
+  return invoke<PackStatus[]>("set_engine_pack", { pack });
 }
 
 export async function setLocalApi(on: boolean): Promise<EngineStatus> {

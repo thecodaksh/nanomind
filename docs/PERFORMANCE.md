@@ -225,7 +225,9 @@ above are the process that actually answered.
 1. **Do not ship `-ngl 20` on this iGPU.** The pack above is the measurement.
    The open question is a full offload (`-ngl 99`) of the T2 9B file, which is
    not on disk here, plus a cheaper quant (the next item) because K-quants are
-   a weak GPU kernel. The installer still ships the CPU exe (ADR-005).
+   a weak GPU kernel. The installer still ships the CPU exe (ADR-005). No CUDA
+   numbers here: this laptop has no NVIDIA GPU, so the CUDA pack only reached
+   the device probe.
 2. **A cheaper quantisation.** Q4_K_M is a K-quant; Q4_0/Q4_K_S kernels are
    simpler and often faster on CPUs. Needs a model variant in the catalog and
    a quality check, not just a flag.

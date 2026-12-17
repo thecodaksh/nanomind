@@ -97,7 +97,8 @@ export default function PlanView({
           <p className="mt-4 text-meta leading-relaxed text-ink-muted">
             Serving on the CPU: the active engine build reports no GPU device, so the
             tier's offload is skipped. The model, context and slots are unchanged.
-            Download the Vulkan pack in Settings → Engine to try the GPU.
+            Download a GPU pack (Vulkan, or CUDA for NVIDIA cards) in Settings → Engine to
+            try the GPU.
           </p>
         )}
       </div>
