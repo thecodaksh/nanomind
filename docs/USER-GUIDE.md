@@ -196,6 +196,22 @@ While it is on, **any** program running as you can use the model and read its
 replies. It exists only while NanoMind runs with the engine on. Turn it back off
 on a shared machine.
 
+### Vulkan engine pack (optional)
+
+On a machine whose tier plans a GPU (T2 and above), **Settings → Engine → Vulkan
+engine pack** offers a download of the pinned llama.cpp Vulkan build (about 30 MB
+from a GitHub release). The app checks its SHA-256 before unpacking, keeps only
+`llama-server.exe` and its DLLs in app data under `packs/vulkan/`, and refuses
+the pack unless the build reports a Vulkan device.
+
+- The switch is off after the download. Turn it on to use the pack; stop the
+  engine first. The next start reports `vulkan` as the backend.
+- The CPU sidecar stays in the installer. No pack downloads without a click.
+- On the Intel laptop measured here, Vulkan made prompt processing faster but
+  token generation a little slower than the CPU engine at `-ngl 20`. See
+  `docs/PERFORMANCE.md`.
+- No CUDA pack yet.
+
 ### Running in the tray (optional)
 
 NanoMind has a tray icon. Its menu has **Open NanoMind**, **Start engine**,
@@ -303,7 +319,7 @@ only.
 
 ## Known gaps
 
-- No acceleration packs (ADR-005): GPU/CUDA/Vulkan builds are not shipped yet.
+- No CUDA pack: the Vulkan pack downloads on demand (ADR-005); CUDA is not built.
 - Settings shows a newer release and opens its page. The app does not download or install it, so each new build is still a manual install.
 - No code signing: the binary is unsigned; future releases will be signed.
 - No CLI binary: `scripts/nanomind.sh` / `scripts/nanomind.cmd` call the Local

@@ -95,8 +95,9 @@ export default function PlanView({
             offload flags are skipped and the tier's model and context stay. */}
         {engine?.backend === "cpu" && currentTier && currentTier.layers > 0 && (
           <p className="mt-4 text-meta leading-relaxed text-ink-muted">
-            Serving on the CPU: the bundled sidecar reports no GPU device, so the tier's
-            offload is skipped. The model, context and slots are unchanged.
+            Serving on the CPU: the active engine build reports no GPU device, so the
+            tier's offload is skipped. The model, context and slots are unchanged.
+            Download the Vulkan pack in Settings → Engine to try the GPU.
           </p>
         )}
       </div>

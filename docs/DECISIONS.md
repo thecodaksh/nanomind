@@ -146,6 +146,19 @@ CPU archive ≈ 30–50 MB, Vulkan ≈ 60 MB, CUDA with DLLs 700 MB–1 GB. A si
 - Default to **Vulkan** for high-end (one pack covering NVIDIA, AMD and Intel);
   CUDA only when the user explicitly opts in.
 
+**Amendment 17 Dec 2026 — Vulkan pack wired in.** The source build of the
+Vulkan sidecar was slower than the CPU build for the T2 flag on the reference
+laptop (see `PERFORMANCE.md`), so the pack is not switched on by default. The
+installer still ships the CPU sidecar. **Settings → Engine → Vulkan engine pack**
+downloads the pinned llama.cpp `b13409` release asset
+`llama-b13409-bin-win-vulkan-x64.zip` (SHA-256
+`11a99e65b80cf62eb4b69574a8a4c3314207a63f327ffa1cf2864c1224dae624`) into app
+data `packs/vulkan/`, checks the digest before unpacking, keeps only
+`llama-server.exe` and root DLLs, and refuses the pack unless
+`--list-devices` reports a Vulkan device. A separate switch (`engine_pack`)
+turns it on; it is refused while the engine runs and takes effect at the next
+start. CUDA is still not implemented.
+
 ---
 
 ## ADR-006 — Storage: `rusqlite` + SQLCipher, not `tauri-plugin-sql`.

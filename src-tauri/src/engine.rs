@@ -68,6 +68,9 @@ pub struct Engine {
     /// Backend the sidecar reports it can use; probed once per session.
     backend: String,
     probed: bool,
+    /// A downloaded acceleration pack chosen by the user (ADR-005). `None`
+    /// or a missing file falls back to the bundled CPU sidecar.
+    pack: Option<PathBuf>,
     ctx: u32,
     /// Last local reply or ready engine. Idle unload is measured from here.
     last_used: Option<std::time::Instant>,
@@ -123,6 +126,7 @@ impl Engine {
             selected: None,
             backend,
             probed: false,
+            pack: None,
             ctx: 0,
             thread_cap: None,
             last_used: None,
@@ -166,6 +170,18 @@ impl Engine {
             return Err("stop the engine before changing the local API".to_string());
         }
         self.serve = on;
+        Ok(self.status())
+    }
+
+    /// Choose the sidecar executable: a downloaded pack, or the bundled one.
+    /// Refused while the engine runs, because the child is already spawned.
+    pub fn set_pack(&mut self, pack: Option<PathBuf>) -> Result<Status, String> {
+        if self.child.is_some() {
+            return Err("stop the engine before changing the engine pack".to_string());
+        }
+        self.pack = pack;
+        // The next spawn must probe the chosen binary, not reuse the old answer.
+        self.probed = false;
         Ok(self.status())
     }
 
@@ -236,7 +252,10 @@ impl Engine {
             .ok_or_else(|| format!("catalog has no tier {}", self.hw.tier))?;
         let (model, model_path) = self.pick_model(tier)?;
 
-        let exe = resolve_server()?;
+        let exe = match &self.pack {
+            Some(pack) if pack.is_file() => pack.clone(),
+            _ => resolve_server()?,
+        };
         let port = if self.serve {
             serve_port()?
         } else {
@@ -665,7 +684,7 @@ fn resolve_server() -> Result<PathBuf, String> {
 /// `Available devices:` followed by one indented line per device, or `(none)`
 /// for a CPU-only build. Anything unrecognised counts as CPU: the app must
 /// never claim an accelerator it has not seen.
-fn probe_backend(exe: &std::path::Path) -> String {
+pub(crate) fn probe_backend(exe: &std::path::Path) -> String {
     let mut cmd = Command::new(exe);
     cmd.arg("--list-devices")
         .stdout(Stdio::piped())

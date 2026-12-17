@@ -14,7 +14,7 @@ and this file is the bug.
   payload type; the UI shows the string as it is.
 - Streaming uses `tauri::ipc::Channel<T>` passed as an argument. There are no
   global `emit`/`listen` events.
-- **49 commands.** `invoke_handler` in `lib.rs` is the list of record.
+- **64 commands.** `invoke_handler` in `lib.rs` is the list of record.
 - In a plain browser (`bun run dev:ui`) `src/lib/api.ts` answers every call from
   demo data and a canned reply, and the UI marks itself `browser demo`. No
   command below runs outside the desktop app.
@@ -38,13 +38,17 @@ and this file is the bug.
 | `list_api_keys` | — | `ApiKey[]` | Named keys for the Local API: `{ id, name, key, created_at }`. The value is read from Credential Manager, so the list can copy it; `key` is empty when the credential is gone. |
 | `create_api_key` | `{ name }` | `ApiKey[]` | Generates `nm_` + 48 hex, saves it in Credential Manager under `local-key:<id>`, and returns the new list. At most 20 keys; refused while a running engine serves the Local API. |
 | `delete_api_key` | `{ id }` | `ApiKey[]` | Deletes the credential and its list entry. Refused while a running engine serves the Local API, because the accepted list is fixed at spawn. |
+| `pack_status` | — | `PackStatus` | The optional Vulkan pack (ADR-005): `{ installed, active, bytes, tag }`. `active` is false when the setting is on but the files are missing. |
+| `install_vulkan_pack` | `{ onEvent }` | `PackStatus` | Downloads the pinned llama.cpp `b13409` win-vulkan-x64 zip from GitHub Releases, checks its SHA-256, unpacks `llama-server.exe` and its root DLLs into app data `packs/vulkan/`, and refuses the pack unless `--list-devices` reports a Vulkan device. Progress uses `ModelProgress`. Refused while the engine runs. |
+| `set_engine_pack` | `{ on }` | `PackStatus` | Turns the downloaded pack on or off; applies at the next engine start. Refused while the engine runs, and refused when `on` is true but the pack is not installed. |
 
 `Status.backend` is what the sidecar reports it can use
 (`llama-server --list-devices`, run once per session), and
 `Status.planned_backend` is what the tier asks for. They differ when the machine
-has a GPU but the shipped sidecar is the CPU build — the app then serves on the
-CPU and says so. `-ngl` is only passed when a device was seen and `-cmoe` only
-for a CUDA device.
+has a GPU but the active sidecar is the CPU build (the default) — the app then
+serves on the CPU and says so. With the Vulkan pack turned on, the probe runs
+against the pack and reports `vulkan`. `-ngl` is only passed when a device was
+seen and `-cmoe` only for a CUDA device.
 
 `Status.error` carries the reason a crashed or failed engine is not running, and
 is cleared on the next successful start.
@@ -103,6 +107,7 @@ Encrypted at the application layer; see `SECURITY.md`.
 | `conversation_messages` | `{ id }` | `StoredMessage[]` | Oldest first. |
 | `append_message` | `{ conversationId, role, content }` | `StoredMessage` | Called by the UI for the user turn and the finished answer. |
 | `truncate_messages` | `{ conversationId, keep }` | `null` | Deletes every message after the first `keep`, oldest first. Regenerate and edit-and-resend call it before the replacement turn, so stored history matches the screen. |
+| `replace_message` | `{ id, content }` | `null` | Rewrites one stored message in place. Edit-and-resend and regenerate call it after `truncate_messages`. |
 | `export_conversation` | `{ id }` | `string` | Markdown. The UI turns it into a download; nothing is written by Rust. |
 
 ## Cloud

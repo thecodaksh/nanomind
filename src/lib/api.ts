@@ -21,6 +21,7 @@ import type {
   ModelProgress,
   ModelSettings,
   OllamaModel,
+  PackStatus,
   Role,
   StoredMessage,
   StoreStatus,
@@ -506,6 +507,59 @@ export async function deleteApiKey(id: string): Promise<ApiKey[]> {
     return DEMO_KEYS;
   }
   return invoke<ApiKey[]>("delete_api_key", { id });
+}
+
+const DEMO_PACK: PackStatus = {
+  installed: false,
+  active: false,
+  bytes: 0,
+  tag: "b13409",
+};
+
+let demoPack: PackStatus = DEMO_PACK;
+
+export async function getPackStatus(): Promise<PackStatus> {
+  if (!isDesktop) return demoPack;
+  return invoke<PackStatus>("pack_status");
+}
+
+/** Download the pinned Vulkan pack; Rust checks its SHA-256 before use. */
+export async function installVulkanPack(
+  onEvent: (event: ModelProgress) => void,
+): Promise<PackStatus> {
+  if (!isDesktop) {
+    const total = 30_858_482;
+    onEvent({ kind: "start", done: 0, total, text: "Downloading the Vulkan pack" });
+    for (let step = 1; step <= 10; step += 1) {
+      await sleep(30);
+      onEvent({
+        kind: "progress",
+        done: (total * step) / 10,
+        total,
+        text: "Downloading",
+      });
+    }
+    demoPack = {
+      installed: true,
+      active: demoPack.active,
+      bytes: total,
+      tag: DEMO_PACK.tag,
+    };
+    onEvent({ kind: "done", done: total, total, text: "verified" });
+    return demoPack;
+  }
+  const channel = new Channel<ModelProgress>();
+  channel.onmessage = onEvent;
+  return invoke<PackStatus>("install_vulkan_pack", { onEvent: channel });
+}
+
+/** Turn the downloaded Vulkan pack on or off; takes effect at the next start. */
+export async function setEnginePack(on: boolean): Promise<PackStatus> {
+  if (!isDesktop) {
+    demoPack = { ...demoPack, active: on && demoPack.installed };
+    return demoPack;
+  }
+  return invoke<PackStatus>("set_engine_pack", { on });
 }
 
 export async function setLocalApi(on: boolean): Promise<EngineStatus> {

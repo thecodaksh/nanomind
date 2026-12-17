@@ -25,6 +25,9 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 futures-util = "0.3"
+# Unpack a downloaded acceleration pack (ADR-005); deflate reuses flate2 from
+# the existing tree.
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # Storage (ADR-009): bundled SQLite plus application-layer ChaCha20-Poly1305,
 # so no OpenSSL or Perl is needed to build the app.

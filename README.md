@@ -61,7 +61,7 @@ What that card can hold, when a GPU build is the one running:
 - A 9B Q4 file is about 5.5 GB. It does not fit in 4 GB. Splitting layers between the card and the CPU was slower than the CPU on the laptop we measured, so partial offload is not the default.
 - A 35B mixture-of-experts file is about 20.5 GB. The 4 GB card can take the small always-on part. The experts need system RAM. A 16 GB PC cannot keep them there.
 
-On this laptop's Intel graphics, 14 December 2026, the same CPU sidecar was faster than Vulkan at the T2 flag (`-ngl 20`): 0.8B decode 32.9 tok/s against 26.2, and 4B decode 5.9 against 2.7. Putting the whole 4B on the GPU reached 7.5 tok/s. That is a small gain on one file, and the installer still starts the CPU engine. The Vulkan pack is not a silent download.
+On this laptop's Intel graphics, 14 December 2026, the same CPU sidecar was faster than Vulkan at the T2 flag (`-ngl 20`): 0.8B decode 32.9 tok/s against 26.2, and 4B decode 5.9 against 2.7. Putting the whole 4B on the GPU reached 7.5 tok/s. Re-measured 17 December 2026: Vulkan raised prefill 1.6–2× but decode stayed 5–20% below the CPU. The installer still starts the CPU engine; the Vulkan pack is an optional download (Settings → Engine), never a silent one, and it is off until the user turns it on.
 
 ![Decode on CPU and on this laptop's Intel graphics. Partial offload is the short bar.](docs/images/gpu.png)
 

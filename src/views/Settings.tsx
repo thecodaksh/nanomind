@@ -12,7 +12,9 @@ import type {
   CloudStatus,
   EngineStatus,
   Hardware,
+  ModelProgress,
   ModelSettings,
+  PackStatus,
   StoreStatus,
   ToolAudit,
 } from "../lib/types";
@@ -124,6 +126,10 @@ export default function Settings({
   onRunInBackground,
   onAutostart,
   onToggleEngine,
+  pack,
+  packProgress,
+  onInstallPack,
+  onPack,
   onLocalApi,
   onCreateKey,
   onDeleteKey,
@@ -155,6 +161,10 @@ export default function Settings({
   onRunInBackground: (on: boolean) => void;
   onAutostart: (on: boolean) => void;
   onToggleEngine: () => void;
+  pack: PackStatus | null;
+  packProgress: ModelProgress | null;
+  onInstallPack: () => Promise<void>;
+  onPack: (on: boolean) => Promise<void>;
   onLocalApi: (on: boolean) => void;
   onCreateKey: (name: string) => Promise<void>;
   onDeleteKey: (id: string) => Promise<void>;
@@ -172,6 +182,8 @@ export default function Settings({
   const [keyName, setKeyName] = useState("");
   const [creatingKey, setCreatingKey] = useState(false);
   const [keyError, setKeyError] = useState<string | null>(null);
+  const [packBusy, setPackBusy] = useState(false);
+  const [packError, setPackError] = useState<string | null>(null);
   const [active, setActive] = useState<string>("engine");
   const [update, setUpdate] = useState<UpdateNotice | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -216,6 +228,39 @@ export default function Settings({
 
   /** A running Local API keeps its key list, so changes wait for a stop. */
   const keysLocked = Boolean(engine?.local_api && engine.running);
+
+  // The pack row only matters on a machine whose plan wants a GPU, or once a
+  // pack is already on disk.
+  const showPack =
+    hardware?.backend === "vulkan" || Boolean(pack?.installed) || Boolean(pack?.active);
+  const downloadingPack = packProgress !== null;
+  const packPercent =
+    packProgress && packProgress.total > 0
+      ? Math.min(100, Math.floor((packProgress.done / packProgress.total) * 100))
+      : 0;
+  const packMb = pack ? Math.round(pack.bytes / (1024 * 1024)) : 0;
+
+  const downloadPack = async () => {
+    if (packBusy) return;
+    setPackBusy(true);
+    setPackError(null);
+    try {
+      await onInstallPack();
+    } catch (cause) {
+      setPackError(String(cause));
+    } finally {
+      setPackBusy(false);
+    }
+  };
+
+  const togglePack = async (on: boolean) => {
+    setPackError(null);
+    try {
+      await onPack(on);
+    } catch (cause) {
+      setPackError(String(cause));
+    }
+  };
 
   const addKey = async (event: FormEvent) => {
     event.preventDefault();
@@ -380,6 +425,47 @@ export default function Settings({
                   {engine?.ready ? "Stop engine" : "Start engine"}
                 </button>
               </Row>
+
+              {showPack && (
+                <Row
+                  label="Vulkan engine pack"
+                  hint={
+                    pack?.active
+                      ? `On: the next engine start uses the downloaded ${pack.tag} Vulkan build (${packMb} MB, SHA-256 checked).`
+                      : pack?.installed
+                        ? `Downloaded ${pack.tag} (${packMb} MB, SHA-256 checked). Turn on to serve on the GPU.`
+                        : `Optional download of llama.cpp ${pack?.tag ?? "b13409"} for Windows with Vulkan (about 30 MB). SHA-256 is checked before use.`
+                  }
+                >
+                  <div className="flex shrink-0 items-center gap-3">
+                    {pack?.installed && (
+                      <Switch
+                        checked={pack.active}
+                        onChange={(on) => void togglePack(on)}
+                        disabled={Boolean(engine?.running)}
+                        label="Use the Vulkan pack"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void downloadPack()}
+                      disabled={Boolean(engine?.running) || packBusy}
+                      className="h-8 rounded-control border border-line bg-paper px-3 text-note transition-colors hover:border-ink-muted/50 disabled:opacity-40"
+                    >
+                      {downloadingPack
+                        ? `${packPercent}%`
+                        : pack?.installed
+                          ? "Download again"
+                          : "Download pack"}
+                    </button>
+                  </div>
+                </Row>
+              )}
+              {packError && (
+                <p className="px-4 py-3 text-meta leading-relaxed text-danger">
+                  {packError}
+                </p>
+              )}
             </div>
           </Section>
 

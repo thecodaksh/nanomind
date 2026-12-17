@@ -25,7 +25,12 @@ CPU pack the installer ships (ADR-005):
 binaries/llama-server-x86_64-pc-windows-msvc.exe
 ```
 
-A Vulkan build of the same llama.cpp commit can sit beside it, as one exe:
+The app can also download the pinned Vulkan pack itself (Settings → Engine →
+Vulkan engine pack, ADR-005). It lands in app data `packs/vulkan/`, is SHA-256
+checked, and is used only when the user turns it on.
+
+A Vulkan build of the same llama.cpp commit can sit beside it for dev runs, as
+one exe:
 
 ```
 binaries/vulkan/llama-server.exe

@@ -104,6 +104,13 @@ exe, 60,424,192 bytes, SHA-256
 `binaries/` is unchanged and is still what the app starts. Point
 `NM_SERVER` / `NANOMIND_SERVER` at the Vulkan exe to repeat a run.
 
+Re-measured 17 Dec 2026 (same prompt shape, `-t 16`): CPU vs Vulkan `-ngl 20`
+vs `-ngl 99` — 0.8B prefill 535 / 645 / 887 tok/s, decode 52.6 / 44.9 / 49.7;
+2B prefill 205 / 374 / 422, decode 24.8 / 22.8 / 23.8; 4B prefill 91 / 143 /
+189, decode 12.6 / 10.0 / 10.7. Prefill gains, decode stays behind the CPU on
+this iGPU. The app now offers the pinned `b13409` release pack as an optional
+download (Settings → Engine); it is off by default.
+
 Ollama on this machine did not use the GPU. After the same 0.8B GGUF,
 `ollama ps` reported `100% CPU`.
 
@@ -235,9 +242,10 @@ The engine already exposes an OpenAI-compatible HTTP surface (ADR-015):
 `--serve` binds it to a stable local port, and `llm.rs` speaks the same shapes
 the app uses. That is the natural spine for all three:
 
-- **CLI** - a stub binary that talks to the running app's port (or starts it),
-  so the same model, key and allowlist apply. Streaming to stdout; exit codes
-  for a refused write.
+- **CLI** - shipped as two scripts, `scripts/nanomind.sh` and
+  `scripts/nanomind.cmd` (see `docs/CLI-SPEC.md`): `curl` against the Local API
+  port, so the same model and key apply. Streaming to stdout and exit codes for
+  a refused write are for a future standalone binary, which does not exist yet.
 - **API** - mostly shipping what exists: document `/v1/chat/completions`
   against the serve port, add the bearer-key rule from ADR-015, and keep the
   tool endpoints off the public surface (they are not OpenAI shapes).

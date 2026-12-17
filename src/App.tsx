@@ -31,12 +31,14 @@ import {
   getEngineStatus,
   getHardware,
   getModelSettings,
+  getPackStatus,
   getStoreStatus,
   getToolAudit,
   getToolRoots,
   governorStatus,
   hfDownload,
   hfKey,
+  installVulkanPack,
   isDesktop,
   listConversations,
   localModels,
@@ -57,6 +59,7 @@ import {
   sendChat,
   sendCloud,
   setCloudBudget,
+  setEnginePack,
   setLocalApi,
   startEngine,
   stopChat,
@@ -101,6 +104,7 @@ import type {
   ModelProgress,
   ModelSettings,
   OllamaModel,
+  PackStatus,
   Role,
   StoreStatus,
   Telemetry,
@@ -297,6 +301,8 @@ export default function App() {
   const [local, setLocal] = useState<LocalModel[]>([]);
   const [progress, setProgress] = useState<Record<string, ModelProgress>>({});
   const [settings, setSettings] = useState<ModelSettings | null>(null);
+  const [pack, setPack] = useState<PackStatus | null>(null);
+  const [packProgress, setPackProgress] = useState<ModelProgress | null>(null);
   const [notice, setNotice] = useState<GovernorNotice | null>(null);
   const [toolRoots, setToolRoots] = useState<string[]>([]);
   const [toolCalls, setToolCalls] = useState<ToolAudit[]>([]);
@@ -463,6 +469,11 @@ export default function App() {
         setApiKeys(await getApiKeys());
       } catch {
         // The Local API is optional; an unreadable list leaves it empty.
+      }
+      try {
+        setPack(await getPackStatus());
+      } catch {
+        // The Vulkan pack is optional; no status just hides the row as off.
       }
       try {
         setCloud(await getCloudStatus());
@@ -1215,6 +1226,22 @@ export default function App() {
     }
   };
 
+  /** Download the Vulkan pack. Errors are shown by the Settings form. */
+  const doInstallPack = async () => {
+    setPackProgress(null);
+    try {
+      setPack(await installVulkanPack((event) => setPackProgress(event)));
+    } finally {
+      setPackProgress(null);
+    }
+  };
+
+  /** Turn the Vulkan pack on or off; applies at the next engine start. */
+  const doPack = async (on: boolean) => {
+    setPack(await setEnginePack(on));
+    setEngine(await getEngineStatus());
+  };
+
   /** The Settings form shows a failed create or remove beside the list. */
   const doCreateKey = async (name: string) => {
     setApiKeys(await createApiKey(name));
@@ -1952,6 +1979,10 @@ export default function App() {
                   onRunInBackground={(on) => void doRunInBackground(on)}
                   onAutostart={(on) => void doAutostart(on)}
                   onToggleEngine={() => void toggleEngine()}
+                  pack={pack}
+                  packProgress={packProgress}
+                  onInstallPack={doInstallPack}
+                  onPack={doPack}
                   onLocalApi={(on) => void doLocalApi(on)}
                   onCreateKey={doCreateKey}
                   onDeleteKey={doDeleteKey}

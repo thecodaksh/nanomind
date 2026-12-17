@@ -114,5 +114,5 @@ Still open: no acceleration packs (ADR-005), no self-installing updater, GPU off
   read verbs plus one approval-gated `write_file`). Code signing is wired in
   `.github/workflows/release.yml` and activates when the certificate secrets
   exist, so this machine's build is unsigned. The NSIS installer does build now
-  (9.96 MiB in `bundle/nsis/`, with `llama-server.exe` staged beside the app) but
+  (10.23 MiB in `bundle/nsis/`, build of 17 Dec 2026, with `llama-server.exe` staged beside the app) but
   it has not been test-installed on a clean machine.

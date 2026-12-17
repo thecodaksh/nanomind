@@ -33,6 +33,18 @@ export type EngineStatus = {
   hold: "loaded" | "idle" | "cooling" | "off";
 };
 
+/** The optional Vulkan acceleration pack (ADR-005). */
+export type PackStatus = {
+  /** The pack is in app data and its server binary is present. */
+  installed: boolean;
+  /** Turned on; the next engine start uses it. */
+  active: boolean;
+  /** Bytes on disk; 0 when not installed. */
+  bytes: number;
+  /** Pinned llama.cpp release tag. */
+  tag: string;
+};
+
 /** A Local API key; the value is sent as a Bearer token by client programs. */
 export type ApiKey = {
   id: string;

@@ -29,10 +29,10 @@ phase documents in this folder; where they disagree, the ADRs win.
 | Governor | Working: 30 s sampling, drops a tier or stops the engine, leaves a notice |
 | Local API for other apps | Opt-in: engine on `127.0.0.1:11435/v1`, off by default, optional named keys (ADR-015) |
 | Cloud | Working but unverified end to end: no provider key has been supplied here |
-| GPU offload | **Not working:** the shipped sidecar is a CPU-only build |
-| NSIS installer | **Built**: `src-tauri/target/release/bundle/nsis/NanoMind_0.1.0_x64-setup.exe` (9.96 MiB). Unsigned locally; `release.yml` signs when the certificate secrets exist. Settings can point at a newer release; it does not install it |
+| GPU offload | Optional: the bundled sidecar is CPU-only; **Settings → Engine → Vulkan engine pack** downloads the pinned llama.cpp `b13409` Vulkan build (SHA-256 checked), off by default |
+| NSIS installer | **Built**: `src-tauri/target/release/bundle/nsis/NanoMind_0.1.0_x64-setup.exe` (10.23 MiB, build of 17 Dec 2026). Unsigned locally; `release.yml` signs when the certificate secrets exist. Settings can point at a newer release; it does not install it |
 | File tools | Working: `list_files`, `read_file` and `search_files` inside folders you add; `write_file` (previous contents kept in `trash/`) and `make_folder` each need an **Allow** click (ADR-016) |
-| Acceleration packs | **Not implemented** |
+| Acceleration packs | Vulkan pack downloads on demand (ADR-005); CUDA pack and updater **not implemented** |
 
 The interface is expected to say which of these is true on the current machine.
 If the sidecar has no GPU device, the header reports `cpu` even on a T2 machine
@@ -88,7 +88,7 @@ read-only and loaded in place.
 |---|---|
 | `DECISIONS.md` | **Authoritative.** ADRs for engine, tiers, storage, governor, cloud |
 | [`USER-GUIDE.md`](./USER-GUIDE.md) | **Start here as a user.** Install, first model, cloud, privacy, troubleshooting |
-| `API-SPEC.md` | The 48 Tauri commands, channel payloads and types, as built |
+| `API-SPEC.md` | The 64 Tauri commands, channel payloads and types, as built |
 | `SECURITY.md` | What is protected, what is not, and the threat model |
 | `01-PHASE-1-MVP.md` | MVP slices and definition of done |
 | `00`, `02`–`05` | Historical drafts, banner-marked as superseded |
