@@ -82,7 +82,7 @@ jobs:
             echo "::error::Could not download the pinned engine for LLAMA_TAG=$LLAMA_TAG"
             exit 1
           fi
-          unzip -o .cache/engine/engine.zip -d .cache/engine >/dev/null
+          pwsh -NoProfile -Command "Expand-Archive -LiteralPath '.cache/engine/engine.zip' -DestinationPath '.cache/engine' -Force"
           exe="$(find .cache/engine -name 'llama-server.exe' -type f | head -1)"
           if [ -z "$exe" ]; then
             echo "::error::llama-server.exe is not in $found"
