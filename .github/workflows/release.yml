@@ -19,7 +19,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  LLAMA_TAG: ${{ vars.LLAMA_TAG }}
+  LLAMA_TAG: ${{ vars.LLAMA_TAG || 'b13409' }}
 
 jobs:
   release:
@@ -108,13 +108,18 @@ jobs:
           bun run build
 
       - name: Sign app and installer
-        if: ${{ secrets.WINDOWS_CERT_PFX != '' }}
         shell: pwsh
         env:
           CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX }}
           CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
           $ErrorActionPreference = "Stop"
+          # The secrets context is not valid in a step if condition, so the
+          # check lives here: no certificate, no signing, and the job goes on.
+          if (-not $env:CERT_PFX_BASE64) {
+            Write-Host "No WINDOWS_CERT_PFX secret, skipping signing."
+            exit 0
+          }
           $pfx = Join-Path $env:RUNNER_TEMP "nanomind-signing.pfx"
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_PFX_BASE64))
 

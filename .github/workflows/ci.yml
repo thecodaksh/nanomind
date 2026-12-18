@@ -9,8 +9,9 @@ name: CI
 # static executable, then runs the same checks as AGENTS.md and builds the NSIS
 # installer.
 #
-# Required repository variable: LLAMA_TAG = the pinned llama.cpp release tag
-# (the one whose llama-<tag>-bin-win-cpu-x64.zip you have verified).
+# The pinned llama.cpp release tag is b13409 by default, the same tag the
+# acceleration packs use (src-tauri/src/packs.rs). Set the repository variable
+# LLAMA_TAG only to override it.
 # Still missing: code signing (SmartScreen will warn) and an updater.
 
 on:
@@ -24,7 +25,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  LLAMA_TAG: ${{ vars.LLAMA_TAG }}
+  LLAMA_TAG: ${{ vars.LLAMA_TAG || 'b13409' }}
 
 jobs:
   windows:
