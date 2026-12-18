@@ -130,9 +130,17 @@ machine; `cargo check`, `cargo build`, `cargo clippy --all-targets` and
 `cargo fmt --check` all pass.
 
 - `src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe` must exist
-  (`bundle.externalBin` is resolved at build time) and must be a **single static
-  binary**. A shared-library llama.cpp build leaves `llama.dll`, `ggml-cpu.dll`
-  and five more files beside the exe, and `externalBin` cannot ship those.
+  (`bundle.externalBin` is resolved at build time). The official pinned
+  `llama-<tag>-bin-win-cpu-x64.zip` release has no static build: it carries
+  `llama-server.exe` plus root DLLs (`llama.dll`, `ggml-cpu.dll`, and others).
+  CI and release stage the exe to that path and copy the root DLLs to
+  `src-tauri/binaries/`; `bundle.resources` in `tauri.conf.json` maps
+  `binaries/*.dll` to `./`, so the installer puts the DLLs beside the sidecar in
+  the install folder. Tauri fails the build when that glob matches no file, so a
+  local checkout also needs at least one DLL in `src-tauri/binaries/`; stage the
+  official zip's DLLs. A local source build with `-DBUILD_SHARED_LIBS=OFF`
+  (recipe below) is a single static exe, but the build still needs a matching
+  `binaries/*.dll`. CI and release use the official CPU zip, not a source build.
 - GGUF models are not committed. `assets/catalog.json` carries the exact repo,
   file name and SHA-256 for every build; put the file named there into
   `%APPDATA%\NanoMind\models` (or set `NANOMIND_MODELS`). See
@@ -147,8 +155,9 @@ machine; `cargo check`, `cargo build`, `cargo clippy --all-targets` and
   drop one tier or stop the engine. Thresholds live there, not in the UI; the UI
   only renders the notice from `governor_status`.
 
-GitHub release assets are blocked on this network, so `llama-server` is built
-from source instead of downloaded. The recipe that works here:
+GitHub release assets are blocked on this network, so the local sidecar in
+`binaries/` is built from source instead of downloaded. The recipe that works
+here (CI uses the official CPU zip and bundles its DLLs; both paths work):
 
 The Vulkan backend (`-DGGML_VULKAN=ON`) needs the Vulkan SDK for `glslc`; it is
 not installed on this machine, so the sidecar in `binaries/` is CPU-only. On a T2

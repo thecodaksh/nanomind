@@ -206,7 +206,7 @@ the pack unless the build reports a Vulkan device.
 
 - The switch is off after the download. Turn it on to use the pack; stop the
   engine first. The next start reports `vulkan` as the backend.
-- The CPU sidecar stays in the installer. No pack downloads without a click.
+- The CPU sidecar, with its DLLs, stays in the installer. No pack downloads without a click.
 - On the Intel laptop measured here, Vulkan made prompt processing faster but
   token generation a little slower than the CPU engine at `-ngl 20`. See
   `docs/PERFORMANCE.md`.

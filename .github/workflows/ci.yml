@@ -5,9 +5,9 @@ name: CI
 # different program than the one that ships.
 #
 # The engine binary is never committed (.gitignore: src-tauri/binaries/*.exe).
-# This job stages it from the pinned llama.cpp release, verifies it is a single
-# static executable, then runs the same checks as AGENTS.md and builds the NSIS
-# installer.
+# This job stages it from the pinned llama.cpp release (the server exe plus its
+# root DLLs; tauri.conf.json ships the DLLs as bundle resources), then runs the
+# same checks as AGENTS.md and builds the NSIS installer.
 #
 # The pinned llama.cpp release tag is b13409 by default, the same tag the
 # acceleration packs use (src-tauri/src/packs.rs). Set the repository variable

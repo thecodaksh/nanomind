@@ -173,6 +173,15 @@ stays opt-in and is off by default. The reference laptop has no NVIDIA GPU, so
 the CUDA path was tested here only up to the device probe, which refuses the
 pack; decode speed on an NVIDIA card is not measured.
 
+**Amendment 18 Dec 2026 — installer engine ships with DLLs.** The pinned
+`b13409` release has no static CPU build, so the installer now bundles
+`llama-server.exe` from `llama-b13409-bin-win-cpu-x64.zip` with its root DLLs.
+`bundle.externalBin` carries the exe and `bundle.resources` maps
+`binaries/*.dll` to the install root; the installer is about 16 MB. CI and the
+release workflow stage the same files. A local source build with
+`-DBUILD_SHARED_LIBS=OFF` is still a single static exe, but the Tauri build
+needs at least one file in `binaries/*.dll` or fails on the resources glob.
+
 ---
 
 ## ADR-006 — Storage: `rusqlite` + SQLCipher, not `tauri-plugin-sql`.

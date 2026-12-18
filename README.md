@@ -53,7 +53,7 @@ T2 and above plan a GPU offload. The window shows that plan and, separately, the
 
 ## If the PC has a GPU
 
-The installer ships a CPU build of `llama-server`, about 14 MB. It answers `--list-devices` with `(none)`, so the app does not pass `-ngl` and does not claim Vulkan or CUDA. The card's name still shows on This machine. Chat runs on the CPU. An RTX 3050 with 4 GB does not change that until a GPU build of the same engine is the one NanoMind starts.
+The installer ships a CPU build of `llama-server` with its DLLs, about 16 MB together. It answers `--list-devices` with `(none)`, so the app does not pass `-ngl` and does not claim Vulkan or CUDA. The card's name still shows on This machine. Chat runs on the CPU. An RTX 3050 with 4 GB does not change that until a GPU build of the same engine is the one NanoMind starts.
 
 What that card can hold, when a GPU build is the one running:
 
