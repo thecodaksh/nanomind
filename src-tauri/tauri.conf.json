@@ -40,6 +40,9 @@
       "icons/icon.ico"
     ],
     "externalBin": ["binaries/llama-server"],
+    "resources": {
+      "binaries/*.dll": "./"
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser",

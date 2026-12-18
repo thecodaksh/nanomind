@@ -58,8 +58,9 @@ jobs:
       - name: Cache engine archive
         uses: actions/cache@v4
         with:
-          path: src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe
-          key: ${{ runner.os }}-llama-${{ env.LLAMA_TAG }}
+          path:             src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe
+            src-tauri/binaries/*.dll
+          key: ${{ runner.os }}-llama-${{ env.LLAMA_TAG }}-dlls
 
       - name: Stage the pinned engine
         shell: bash
@@ -94,11 +95,11 @@ jobs:
             echo "::error::llama-server.exe is not in $found"
             exit 1
           fi
-          if find .cache/engine -name '*.dll' -type f | head -1 | grep -q .; then
-            echo "::warning::$found ships DLLs. The app expects a single static binary; install will fail to load it."
-          fi
           cp "$exe" "$dest"
-          echo "staged $dest"
+          # The pinned release ships llama-server.exe plus DLLs. The installer
+          # bundles the root DLLs beside the sidecar (tauri.conf.json resources).
+          find .cache/engine -maxdepth 1 -name '*.dll' -type f -exec cp {} src-tauri/binaries/ \;
+          echo "staged $dest and $(find src-tauri/binaries -maxdepth 1 -name '*.dll' | wc -l) DLLs"
 
       - name: Rust checks
         shell: bash

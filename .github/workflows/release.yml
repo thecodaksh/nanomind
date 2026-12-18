@@ -52,8 +52,10 @@ jobs:
       - name: Cache engine archive
         uses: actions/cache@v4
         with:
-          path: src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe
-          key: ${{ runner.os }}-llama-${{ env.LLAMA_TAG }}
+          path: |
+            src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe
+            src-tauri/binaries/*.dll
+          key: ${{ runner.os }}-llama-${{ env.LLAMA_TAG }}-dlls
 
       - name: Stage the pinned engine
         shell: bash
@@ -89,6 +91,10 @@ jobs:
             exit 1
           fi
           cp "$exe" "$dest"
+          # The pinned release ships llama-server.exe plus DLLs. The installer
+          # bundles the root DLLs beside the sidecar (tauri.conf.json resources).
+          find .cache/engine -maxdepth 1 -name '*.dll' -type f -exec cp {} src-tauri/binaries/ \;
+          echo "staged $dest and $(find src-tauri/binaries -maxdepth 1 -name '*.dll' | wc -l) DLLs"
 
       - name: Checks
         shell: bash
